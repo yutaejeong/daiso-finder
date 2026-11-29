@@ -110,6 +110,7 @@ const resources = [
     href: "/.well-known/agent-skills/index.json",
     label: "에이전트 스킬 인덱스",
   },
+  { href: "/.well-known/ard.json", label: "ARD 매니페스트 (ard.json)" },
   { href: "/api/sandbox", label: "샌드박스 API 루트" },
   { href: "/auth.md", label: "인증 정책 (auth.md)" },
 ];

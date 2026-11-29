@@ -66,6 +66,7 @@ Disallow: /
 Content-Signal: ai-train=no, search=no, ai-input=no
 
 Sitemap: ${base}/sitemap.xml
+Agentmap: ${base}/.well-known/ard.json
 `;
 
   return new NextResponse(body, {

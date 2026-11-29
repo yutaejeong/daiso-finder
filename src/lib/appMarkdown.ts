@@ -101,6 +101,7 @@ const APP_MARKDOWN = `# Daiso Finder (다이소 파인더)
 - MCP 서버: \`/api/mcp\` (Streamable HTTP, JSON-RPC POST, GET 메타데이터)
 - MCP 매니페스트: \`/.well-known/mcp.json\`
 - 에이전트 스킬: \`/.well-known/agent-skills/index.json\`
+- ARD 매니페스트: \`/.well-known/ard.json\`
 - llms.txt: \`/llms.txt\`
 - CLI: \`npx daiso-finder-cli stores 강남\`
 - WebMCP: 브라우저에서 \`document.modelContext\`가 제공되면 매장/상품 검색 도구를 등록합니다.
@@ -267,6 +268,7 @@ npx ${CLI_PACKAGE_NAME} product 1019373 11199 --sandbox
 - MCP 매니페스트: \`/.well-known/mcp.json\`
 - API 카탈로그: \`/.well-known/api-catalog\`
 - 에이전트 스킬: \`/.well-known/agent-skills/index.json\`
+- ARD 매니페스트: \`/.well-known/ard.json\`
 
 지원: ${CONTACT_EMAIL} 또는 ${SOURCE_REPOSITORY}/issues
 `,
