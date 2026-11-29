@@ -350,13 +350,26 @@
 
   .site-logo img {
     display: block;
-    width: auto;
+    /* width: auto 로 두면 Lighthouse 가 크기 미지정 이미지(CLS 원인)로 본다.
+       logo.svg 의 비율(150×59)대로 너비를 못 박는다. */
+    width: calc(32px * 150 / 59);
     height: 32px;
     -webkit-user-drag: none;
   }
 
   .site-logo--spaced {
     margin-bottom: 16px;
+  }
+
+  /* 홈의 최근 본 매장 칩 줄 자리. 칩(34px) + 위아래 여백(4px×2) + 아래 간격(12px).
+     <html data-recent-branches> 는 src/lib/recentBranches.ts 의 인라인 스크립트가
+     첫 페인트 전에 단다. 칩 줄 높이가 바뀌면 이 값도 같이 바꾼다. */
+  .recent-branches-slot {
+    flex-shrink: 0;
+  }
+
+  html[data-recent-branches] .recent-branches-slot:empty {
+    height: 54px;
   }
 
   /* 헤더 막대 안에서는 세로 가운데에 맞춘다. */

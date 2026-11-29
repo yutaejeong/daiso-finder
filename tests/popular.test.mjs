@@ -43,7 +43,12 @@ function stubWebhook(handler) {
   process.env.SEARCH_LOG_WEBHOOK_URL = WEBHOOK_URL;
   process.env.SEARCH_LOG_WEBHOOK_TOKEN = "secret";
   globalThis.fetch = async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) });
+    calls.push({
+      url,
+      body: JSON.parse(init.body),
+      cache: init.cache,
+      next: init.next,
+    });
     return handler(calls.length);
   };
   return {
@@ -237,6 +242,29 @@ test("the webhook is asked over POST so the token stays out of the URL", async (
     // 같은 매장을 곧바로 다시 물으면 웹훅을 다시 부르지 않는다.
     await fetchPopularSnapshot("11199");
     assert.equal(webhook.calls.length, 1);
+  } finally {
+    webhook.restore();
+  }
+});
+
+test("the static home page reads the webhook with revalidate instead of no-store", async () => {
+  // Next 14 turns a page dynamic when it meets a `cache: "no-store"` fetch while
+  // rendering, so the ISR home page must ask with `next.revalidate` instead.
+  const webhook = stubWebhook(
+    () =>
+      new Response(JSON.stringify({ ok: true, ...snapshot() }), {
+        status: 200,
+      }),
+  );
+  try {
+    await fetchPopularSnapshot(undefined, { revalidate: 600 });
+    assert.equal(webhook.calls[0].cache, undefined);
+    assert.deepEqual(webhook.calls[0].next, { revalidate: 600 });
+
+    clearPopularCache();
+    await fetchPopularSnapshot();
+    assert.equal(webhook.calls[1].cache, "no-store");
+    assert.equal(webhook.calls[1].next, undefined);
   } finally {
     webhook.restore();
   }

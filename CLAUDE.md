@@ -64,6 +64,12 @@ a test asserts they stay in sync.
   headers from those rules, such as `Link`, do apply). So the Markdown response is sent
   `private, no-store` instead — a shared cache must never hold it under the shared URL.
   Do not re-add a `Vary` rule for the page routes; it looks effective but is dropped.
+- `next.config.js` also sends the security headers from the Lighthouse best-practices audit:
+  `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'; base-uri 'self'; object-src 'none'`,
+  `Cross-Origin-Opener-Policy: same-origin`, and HSTS with `includeSubDomains`. The CSP
+  leaves out `script-src` on purpose, because a strict one needs per-request nonces and would
+  make every static page dynamic. HSTS leaves out `preload` on purpose, because once the
+  header has it anyone can submit the domain to the preload list.
 - Static agent files live in `public/`: `llms.txt`, `agent-instructions.md`, `auth.md`,
   `.well-known/agent-skills/*/SKILL.md`. Changing a SKILL.md means updating its sha256
   digest in `src/app/.well-known/agent-skills/index.json/route.ts` (a test enforces this).
@@ -76,6 +82,20 @@ crawlers and agents see it without running JavaScript. The homepage is just the 
 stores and API blurb that used to sit below the fold now live on `/about`, so keep
 descriptive copy there rather than growing the home screen again. The home HTML still
 carries the h1, the Organization/WebSite JSON-LD and the footer links.
+
+The home page is ISR (`revalidate = 600`) and renders the "요즘 많이 찾는 매장" list on the
+server (`src/app/page.tsx` → `HomeClient` `initialPopularBranches` → React Query
+`initialData`). It used to load after hydration, which put mobile Speed Index at 3.8 s.
+Two things keep that working:
+
+- In a page render, `fetchPopularSnapshot()` must get `{ revalidate }`. Its default
+  `cache: "no-store"` makes Next 14 switch the whole page to per-request rendering. `pnpm build`
+  should list `/` as `○`; if it shows `ƒ`, something in the render opted out.
+- Recent-store chips come from localStorage, so they only appear after hydration and would push
+  the server-rendered list down (CLS). An inline script (`RECENT_BRANCHES_BOOT_SCRIPT`,
+  `src/lib/recentBranches.ts`) flags `<html data-recent-branches>` before first paint, and
+  `.recent-branches-slot:empty` reserves the row's 54 px. If the chip row's height changes,
+  change that number too. `<html>` has `suppressHydrationWarning` for this attribute.
 
 ### Layout shells and browser behaviour
 
@@ -176,7 +196,8 @@ are the raw data for future popular-store/popular-product rankings. See
 - Popular stores/products: the Apps Script (`docs/apps-script/Code.gs`, run under test by
   `tests/appsScript.test.mjs`) ranks the last 30 days of view rows hourly into a `popular`
   tab; `src/lib/popular.ts` reads it with `POST {action:"popular"}` and
-  `/api/popular/{branches,products}` feed the home screen and the branch screen. Rank by
+  `/api/popular/{branches,products}` feed the home screen (after a client-side
+  re-fetch; the first paint comes from the ISR page) and the branch screen. Rank by
   store code / product number only and re-resolve names from Daiso — the sheet's `상품명`
   is client-supplied, so never render it. These routes are web-UI only (like `/api/views`),
   deliberately not in OpenAPI, `/api`, MCP or the sandbox.

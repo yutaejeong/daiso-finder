@@ -94,7 +94,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko">
+    // 홈의 인라인 스크립트가 첫 페인트 전에 data-recent-branches 를 달 수 있다
+    // (src/lib/recentBranches.ts). 서버 HTML 에 없던 속성이라 경고만 끈다.
+    <html lang="ko" suppressHydrationWarning>
       <body>
         <script
           type="application/ld+json"

@@ -176,9 +176,14 @@ export function clearPopularCache() {
 /**
  * Apps Script 웹앱에서 집계를 읽는다. 매장을 주면 그 매장의 인기 상품도 담긴다.
  * 설정이 없거나 요청이 실패하면 null — 실패했을 때 예전 집계가 있으면 그걸 쓴다.
+ *
+ * `revalidate` 는 정적으로 렌더링되는 페이지(홈)에서 부를 때 준다. 기본값인
+ * `cache: "no-store"` 요청은 Next 14 가 렌더 중에 만나면 페이지 전체를 요청마다
+ * 렌더하는 동적 페이지로 바꿔 버리기 때문이다. API 라우트는 원래 동적이라 주지 않는다.
  */
 export async function fetchPopularSnapshot(
   branchCode?: string,
+  { revalidate }: { revalidate?: number } = {},
 ): Promise<PopularSnapshot | null> {
   const config = getWebhookConfig();
   if (!config) {
@@ -206,7 +211,9 @@ export async function fetchPopularSnapshot(
         ...(branchCode ? { branchCode } : {}),
       }),
       redirect: "follow",
-      cache: "no-store",
+      ...(revalidate === undefined
+        ? { cache: "no-store" as const }
+        : { next: { revalidate } }),
       signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
     });
     if (!response.ok) {
