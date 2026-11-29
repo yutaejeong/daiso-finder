@@ -2,8 +2,11 @@
 
 import { SimplifiedBranch } from "@/app/api/branches/types";
 import { useCallback, useEffect, useState } from "react";
+import {
+  RECENT_BRANCHES_STORAGE_KEY as STORAGE_KEY,
+  syncRecentBranchesFlag,
+} from "@/lib/recentBranches";
 
-const STORAGE_KEY = "recent-branches";
 const MAX_RECENT_BRANCHES = 5;
 
 function isSimplifiedBranch(value: unknown): value is SimplifiedBranch {
@@ -33,6 +36,7 @@ function readFromStorage(): SimplifiedBranch[] {
 }
 
 function writeToStorage(branches: SimplifiedBranch[]): void {
+  syncRecentBranchesFlag(branches.length);
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(branches));
   } catch {
@@ -44,7 +48,10 @@ export function useRecentBranches() {
   const [recentBranches, setRecentBranches] = useState<SimplifiedBranch[]>([]);
 
   useEffect(() => {
-    setRecentBranches(readFromStorage());
+    const stored = readFromStorage();
+    // 인라인 스크립트는 배열 길이만 보므로, 모양이 깨진 항목만 있었다면 여기서 거둔다.
+    syncRecentBranchesFlag(stored.length);
+    setRecentBranches(stored);
   }, []);
 
   const addRecentBranch = useCallback((branch: SimplifiedBranch) => {

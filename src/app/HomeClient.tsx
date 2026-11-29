@@ -10,7 +10,7 @@ import { SimplifiedBranch } from "@/app/api/branches/types";
 import { PopularBranches } from "@/components/PopularBranches";
 import { SiteLogo } from "@/components/SiteLogo";
 import { Search } from "@/components/Search";
-import { usePopularBranches } from "@/hooks/usePopular";
+import { InitialPopular, usePopularBranches } from "@/hooks/usePopular";
 import { useRecentBranches } from "@/hooks/useRecentBranches";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { trackEvent } from "@/lib/gtag";
@@ -20,6 +20,8 @@ import {
   trackSearchError,
   trackSearchResult,
 } from "@/lib/journey";
+import type { PopularBranch, PopularList } from "@/lib/popular";
+import { HOME_POPULAR_BRANCH_LIMIT } from "@/lib/popularLimits";
 import {
   BranchSearchMode,
   branchSearchModeToParams,
@@ -58,7 +60,12 @@ function readRelaxed(response: Response): RelaxedSearch | null {
   }
 }
 
-export function HomeClient() {
+export function HomeClient({
+  initialPopularBranches,
+}: {
+  /** 서버가 미리 읽어 둔 인기 매장. 없으면 예전처럼 마운트 뒤에 불러온다. */
+  initialPopularBranches?: InitialPopular<PopularList<PopularBranch>> | null;
+}) {
   const [searchInput, setSearchInput] = useState("");
   // 검색 조건은 URL 에 두어야 뒤로/앞으로 가기로 결과가 그대로 돌아온다.
   const [params, setParams] = useUrlSearchParams();
@@ -145,7 +152,12 @@ export function HomeClient() {
   );
   const relaxed = data?.pages[0]?.relaxed ?? null;
   // 검색 전 첫 화면에서만 요즘 많이 찾는 매장을 보여준다.
-  const popularBranches = usePopularBranches(mode === null).data?.items ?? [];
+  const popularBranches =
+    usePopularBranches(
+      mode === null,
+      HOME_POPULAR_BRANCH_LIMIT,
+      initialPopularBranches,
+    ).data?.items ?? [];
   const showPopular = mode === null && popularBranches.length > 0;
   // Search 의 안내 문구는 "검색을 한 적이 있는지" 만 알면 된다.
   const searchLabel = mode
@@ -347,98 +359,103 @@ export function HomeClient() {
           onRetry={mode ? () => refetch() : undefined}
           scrollRestorationKey={mode ? `branches:${params.toString()}` : null}
           beforeForm={
-            recentBranches.length > 0 ? (
-              <nav
-                aria-label="최근 본 다이소 매장"
-                className={clsx(
-                  "scroll-hidden",
-                  css({
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    overflowX: "auto",
-                    // overflow-x 가 auto 면 overflow-y 도 auto 로 계산돼 flex 아이템의
-                    // 최소 높이가 0 이 된다. 화면이 낮으면 이 줄이 눌려서 세로로 스크롤되고
-                    // 칩이 위아래로 잘리므로, 줄어들지 않게 하고 세로 스크롤은 막는다.
-                    overflowY: "hidden",
-                    flexShrink: 0,
-                    // 칩 그림자가 잘리지 않도록 안쪽 여백을 두고 바깥으로 당긴다.
-                    margin: "0 -6px 12px",
-                    padding: "4px 6px",
-                    WebkitMaskImage:
-                      "linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%)",
-                    maskImage:
-                      "linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%)",
-                  }),
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={css({
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    flexShrink: 0,
-                    color: "var(--muted)",
-                    fontSize: "0.8125rem",
-                    fontWeight: 600,
-                  })}
+            // 칩 줄이 없을 때도 빈 상자를 둔다. 저장된 최근 매장이 있으면 HTML 을
+            // 읽는 동안 이 상자가 칩 줄 높이만큼 자리를 잡아(src/lib/recentBranches.ts),
+            // 하이드레이션 뒤 칩이 들어와도 아래 목록이 밀리지 않는다.
+            <div className="recent-branches-slot">
+              {recentBranches.length > 0 && (
+                <nav
+                  aria-label="최근 본 다이소 매장"
+                  className={clsx(
+                    "scroll-hidden",
+                    css({
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      overflowX: "auto",
+                      // overflow-x 가 auto 면 overflow-y 도 auto 로 계산돼 flex 아이템의
+                      // 최소 높이가 0 이 된다. 화면이 낮으면 이 줄이 눌려서 세로로 스크롤되고
+                      // 칩이 위아래로 잘리므로, 줄어들지 않게 하고 세로 스크롤은 막는다.
+                      overflowY: "hidden",
+                      flexShrink: 0,
+                      // 칩 그림자가 잘리지 않도록 안쪽 여백을 두고 바깥으로 당긴다.
+                      margin: "0 -6px 12px",
+                      padding: "4px 6px",
+                      WebkitMaskImage:
+                        "linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%)",
+                      maskImage:
+                        "linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 22px), transparent 100%)",
+                    }),
+                  )}
                 >
-                  <IconHistory width={15} height={15} />
-                  최근
-                </span>
-                {recentBranches.map((branch) => (
-                  <span key={branch.code} className="chip">
-                    <Link
-                      href={`/branch/${branch.code}`}
-                      onClick={() =>
-                        trackEvent("recent_branch_click", {
-                          branch_code: branch.code,
-                          branch_name: branch.name,
-                        })
-                      }
-                      className={css({
-                        color: "inherit",
-                        textDecoration: "none",
-                      })}
-                    >
-                      {branch.name}
-                    </Link>
-                    <button
-                      type="button"
-                      aria-label={`${branch.name} 최근 본 매장에서 제거`}
-                      onClick={() => {
-                        removeRecentBranch(branch.code);
-                        trackEvent("recent_branch_remove", {
-                          branch_code: branch.code,
-                        });
-                      }}
-                      className={css({
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        width: "28px",
-                        height: "28px",
-                        padding: 0,
-                        border: "none",
-                        borderRadius: "50%",
-                        backgroundColor: "transparent",
-                        color: "var(--muted)",
-                        cursor: "pointer",
-                        "@media (hover: hover)": {
-                          "&:hover": {
-                            color: "var(--ink)",
-                            backgroundColor: "var(--surface-2)",
-                          },
-                        },
-                      })}
-                    >
-                      <IconX aria-hidden="true" width={14} height={14} />
-                    </button>
+                  <span
+                    aria-hidden="true"
+                    className={css({
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      flexShrink: 0,
+                      color: "var(--muted)",
+                      fontSize: "0.8125rem",
+                      fontWeight: 600,
+                    })}
+                  >
+                    <IconHistory width={15} height={15} />
+                    최근
                   </span>
-                ))}
-              </nav>
-            ) : undefined
+                  {recentBranches.map((branch) => (
+                    <span key={branch.code} className="chip">
+                      <Link
+                        href={`/branch/${branch.code}`}
+                        onClick={() =>
+                          trackEvent("recent_branch_click", {
+                            branch_code: branch.code,
+                            branch_name: branch.name,
+                          })
+                        }
+                        className={css({
+                          color: "inherit",
+                          textDecoration: "none",
+                        })}
+                      >
+                        {branch.name}
+                      </Link>
+                      <button
+                        type="button"
+                        aria-label={`${branch.name} 최근 본 매장에서 제거`}
+                        onClick={() => {
+                          removeRecentBranch(branch.code);
+                          trackEvent("recent_branch_remove", {
+                            branch_code: branch.code,
+                          });
+                        }}
+                        className={css({
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          width: "28px",
+                          height: "28px",
+                          padding: 0,
+                          border: "none",
+                          borderRadius: "50%",
+                          backgroundColor: "transparent",
+                          color: "var(--muted)",
+                          cursor: "pointer",
+                          "@media (hover: hover)": {
+                            "&:hover": {
+                              color: "var(--ink)",
+                              backgroundColor: "var(--surface-2)",
+                            },
+                          },
+                        })}
+                      >
+                        <IconX aria-hidden="true" width={14} height={14} />
+                      </button>
+                    </span>
+                  ))}
+                </nav>
+              )}
+            </div>
           }
         >
           {showPopular && <PopularBranches branches={popularBranches} />}

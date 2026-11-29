@@ -31,6 +31,33 @@ function sharedHeaders() {
       key: "Permissions-Policy",
       value: "tools=(self)",
     },
+    // 아래는 PageSpeed(Lighthouse) 권장사항의 보안 헤더 점검을 따른다.
+    // 이 사이트를 다른 사이트가 iframe 으로 감싸 클릭을 가로채지 못하게 한다.
+    // XFO 는 frame-ancestors 를 모르는 옛 브라우저용이다.
+    {
+      key: "X-Frame-Options",
+      value: "DENY",
+    },
+    // script-src 까지 잠그는 엄격한 CSP 는 nonce 가 필요해 정적 페이지를 전부
+    // 동적 렌더링으로 바꿔야 하므로 두지 않는다. 지금은 스크립트와 무관하고
+    // 깨질 일이 없는 지시어만 둔다(우리 페이지 안의 지도 iframe 과도 무관하다).
+    {
+      key: "Content-Security-Policy",
+      value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    },
+    // 다른 출처 창이 window.opener 로 이 창에 닿지 못하게 한다. 이 사이트가
+    // 여는 외부 링크(쿠팡·GitHub 등)는 모두 noopener 라 영향이 없다.
+    {
+      key: "Cross-Origin-Opener-Policy",
+      value: "same-origin",
+    },
+    // Vercel 기본값(max-age=63072000)에 includeSubDomains 를 더한다. preload 는
+    // 누구나 hstspreload.org 에 도메인을 올릴 수 있게 되는, 되돌리기 어려운
+    // 약속이라 일부러 넣지 않았다.
+    {
+      key: "Strict-Transport-Security",
+      value: "max-age=63072000; includeSubDomains",
+    },
   ];
 
   if (WEBMCP_ORIGIN_TRIAL_TOKEN) {
