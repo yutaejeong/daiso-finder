@@ -66,7 +66,19 @@ a test asserts they stay in sync.
   Do not re-add a `Vary` rule for the page routes; it looks effective but is dropped.
 - Static agent files live in `public/`: `llms.txt`, `agent-instructions.md`, `auth.md`,
   `.well-known/agent-skills/*/SKILL.md`. Changing a SKILL.md means updating its sha256
-  digest in `src/app/.well-known/agent-skills/index.json/route.ts` (a test enforces this).
+  digest in `src/lib/agentSkills.ts` (`AGENT_SKILLS`, shared by the skills index and the
+  ARD manifest; a test enforces this).
+- `src/lib/ardManifest.ts` builds the Agentic Resource Discovery manifest (ARD v0.91,
+  https://agenticresourcediscovery.org/spec/) served at `/.well-known/ard.json` and, for old
+  clients, the predecessor path `/.well-known/ai-catalog.json` (same handler). Lighthouse's
+  `ard-schema` audit validates it; it finds it through robots.txt `Agentmap:` and the
+  `rel="ard"` `Link` header in `next.config.js`, falling back to the well-known paths, and
+  scores a manifest found only at `ai-catalog.json` 0.9. Entries are built from `MCP_TOOLS`,
+  the OpenAPI operationIds and `AGENT_SKILLS`. To keep the score at 1, every entry needs 2-5
+  `representativeQueries` and a `type` that is a standard ARD media type or `application/*`
+  — that is why `llms.txt` (`text/plain`) is not an entry. Identifiers are
+  `urn:air:<host>:<name>:<kind>` with the port stripped. `tests/ardManifest.test.mjs` ports
+  the spec's conformance checks.
 
 ### Pages that must stay server-rendered
 

@@ -21,6 +21,7 @@ function sharedHeaders() {
         '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
         '</sitemap.xml>; rel="sitemap"',
         '</.well-known/agent-skills/index.json>; rel="describedby"',
+        '</.well-known/ard.json>; rel="ard"; type="application/json"',
       ].join(", "),
     },
     {

@@ -61,6 +61,7 @@ export function GET(request: Request) {
         mcpEndpoint: `${base}/api/mcp`,
         mcpManifest: `${base}/.well-known/mcp.json`,
         agentSkills: `${base}/.well-known/agent-skills/index.json`,
+        ardManifest: `${base}/.well-known/ard.json`,
         sandbox: `${base}/api/sandbox`,
       },
     },
