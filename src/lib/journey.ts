@@ -559,9 +559,14 @@ export function trackSearchResult(
     scanned_count?: number;
     relaxed_step?: string;
     relaxed_keyword?: string;
+    /**
+     * 상품 검색한 매장이 직영점인지. 따로 보내지 않고 0건 원인에만 쓴다: 가맹·입점
+     * 매장(false)은 재고 자체가 공개되지 않아 `empty_reason = no_stock_data` 다.
+     */
+    directly_operated?: boolean;
   },
 ) {
-  const { relaxed_step, relaxed_keyword, ...rest } = params;
+  const { relaxed_step, relaxed_keyword, directly_operated, ...rest } = params;
   const isEmpty = params.result_count === 0;
   const scanned = params.scanned_count;
   const duration = settleSearch(searchType);
@@ -569,11 +574,13 @@ export function trackSearchResult(
     ? undefined
     : searchType === "branch"
       ? "no_match"
-      : scanned === undefined
-        ? undefined
-        : scanned > 0
-          ? "not_in_store"
-          : "no_match";
+      : directly_operated === false
+        ? "no_stock_data"
+        : scanned === undefined
+          ? undefined
+          : scanned > 0
+            ? "not_in_store"
+            : "no_match";
 
   let context = {};
   if (typeof window !== "undefined") {

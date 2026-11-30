@@ -9,6 +9,10 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { SiteLogo } from "@/components/SiteLogo";
 import { BranchLocationDialog } from "@/components/BranchLocationDialog";
+import {
+  FranchiseEmptyResult,
+  FranchiseStoreHint,
+} from "@/components/FranchiseStoreNotice";
 import { PopularProducts } from "@/components/PopularProducts";
 import { Search } from "@/components/Search";
 import { usePopularProducts } from "@/hooks/usePopular";
@@ -30,6 +34,7 @@ import { sendViewBeacon } from "@/lib/viewBeacon";
 import { css } from "@styled-system/css";
 import {
   IconClock,
+  IconInfoCircle,
   IconMapPin,
   IconPhotoX,
   IconStairs,
@@ -47,6 +52,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 interface Props {
   code: string;
   initialBranch: SimplifiedBranch | null;
+}
+
+/**
+ * 상품 검색 페이지 번호. 첫 페이지가 0건이라 서버가 검색어를 고쳐서 찾았으면
+ * (`relaxed`) 다음 페이지도 그 검색어로 이어서 받아야 같은 목록이 이어진다.
+ * 캐시에 남은 결과로 돌아와도 맞도록 ref 가 아니라 페이지 인자에 싣는다.
+ */
+interface ProductPageParam {
+  page: number;
+  keyword?: string;
 }
 
 export function BranchClient({ code, initialBranch }: Props) {
@@ -117,13 +132,14 @@ export function BranchClient({ code, initialBranch }: Props) {
     Error,
     InfiniteData<ProductApiResponse>,
     ["products", string, string],
-    number
+    ProductPageParam
   >({
     queryKey: ["products", code, keyword],
-    queryFn: async ({ pageParam = 1, signal }) => {
+    queryFn: async ({ pageParam, signal }) => {
+      const page = pageParam.page;
       const params = new URLSearchParams({
-        keyword,
-        currentPage: pageParam.toString(),
+        keyword: pageParam.keyword ?? keyword,
+        currentPage: page.toString(),
         branchCode: code,
       });
 
@@ -131,11 +147,11 @@ export function BranchClient({ code, initialBranch }: Props) {
         found: 0,
         target: 10,
         percent: 0,
-        page: pageParam,
+        page,
         scanned: 0,
       });
       // 다음 페이지 불러오기는 같은 검색이라 걸린 시간·훑은 수를 새로 재지 않는다.
-      if (pageParam === 1) {
+      if (page === 1) {
         markSearchStarted("product");
         scannedRef.current = undefined;
       }
@@ -144,7 +160,7 @@ export function BranchClient({ code, initialBranch }: Props) {
         return await fetchProductsWithProgress(params, {
           signal,
           onProgress: (next) => {
-            if (pageParam === 1) scannedRef.current = next.scanned;
+            if (page === 1) scannedRef.current = next.scanned;
             setProgress(next);
           },
         });
@@ -152,15 +168,18 @@ export function BranchClient({ code, initialBranch }: Props) {
         setProgress(null);
       }
     },
-    getNextPageParam: (lastPage) => {
+    getNextPageParam: (lastPage, allPages) => {
       if (!lastPage.hasMore) return undefined;
-      return lastPage.nextPage;
+      return {
+        page: lastPage.nextPage,
+        keyword: allPages[0]?.relaxed?.keyword,
+      };
     },
     enabled: !!keyword,
     meta: { suppressGlobalError: true },
     // 상품 상세를 보고 뒤로 돌아왔을 때 다시 검색하지 않도록 캐시를 오래 둔다.
     ...PRODUCT_SEARCH_CACHE,
-    initialPageParam: 1,
+    initialPageParam: { page: 1 },
   });
 
   const handleSearch = (e: React.FormEvent) => {
@@ -188,6 +207,17 @@ export function BranchClient({ code, initialBranch }: Props) {
   };
 
   const products = data?.pages.flatMap((page) => page.products) || [];
+  const relaxed = data?.pages[0]?.relaxed;
+  // 가맹·입점 매장은 재고를 거의 공개하지 않는다. 이 필드가 없던 시절의 캐시
+  // (undefined)는 직영점처럼 다룬다.
+  const isFranchise = branch?.directlyOperated === false;
+  const showFranchiseEmpty =
+    isFranchise &&
+    Boolean(keyword) &&
+    !isFetching &&
+    !isError &&
+    data !== undefined &&
+    products.length === 0;
   // 검색 전 화면에서만 이 매장에서 많이 찾는 상품을 보여준다.
   const popular = usePopularProducts(code, !keyword).data;
   const popularProducts = popular?.items ?? [];
@@ -218,11 +248,17 @@ export function BranchClient({ code, initialBranch }: Props) {
 
     const resultCount =
       data?.pages.flatMap((page) => page.products).length ?? 0;
+    const relaxedSearch = data?.pages[0]?.relaxed;
     trackSearchResult("product", {
       result_count: resultCount,
       keyword,
       branch_code: code,
       scanned_count: scanned,
+      directly_operated: branch?.directlyOperated,
+      ...(relaxedSearch && {
+        relaxed_step: relaxedSearch.step,
+        relaxed_keyword: relaxedSearch.keyword,
+      }),
     });
     trackJourneyStep("product_results", {
       result_count: resultCount,
@@ -239,7 +275,15 @@ export function BranchClient({ code, initialBranch }: Props) {
         is_restored: isRestored,
       });
     }
-  }, [code, keyword, isFetching, isError, error, data]);
+  }, [
+    code,
+    keyword,
+    isFetching,
+    isError,
+    error,
+    data,
+    branch?.directlyOperated,
+  ]);
 
   return (
     <AppShell>
@@ -325,6 +369,7 @@ export function BranchClient({ code, initialBranch }: Props) {
                   </span>
                 </div>
               </address>
+              {isFranchise && <FranchiseStoreHint />}
             </>
           }
           title="상품을 검색해보세요"
@@ -339,7 +384,7 @@ export function BranchClient({ code, initialBranch }: Props) {
               ? `${branch?.name ?? "매장"}에서 ${Math.min(progress.found, progress.target)}/${progress.target}개 확인`
               : undefined
           }
-          hasResults={products.length > 0 || showPopular}
+          hasResults={products.length > 0 || showPopular || showFranchiseEmpty}
           keyword={keyword}
           searchButtonLabel="상품 검색"
           toolName="search_store_products"
@@ -355,6 +400,43 @@ export function BranchClient({ code, initialBranch }: Props) {
               products={popularProducts}
               scope={popular?.scope ?? "overall"}
             />
+          )}
+          {showFranchiseEmpty && branch && (
+            <FranchiseEmptyResult branch={branch} keyword={keyword} />
+          )}
+          {relaxed && products.length > 0 && (
+            <p
+              role="status"
+              className={css({
+                margin: 0,
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "8px",
+                padding: "10px 12px",
+                borderRadius: "var(--radius)",
+                backgroundColor: "var(--surface-2)",
+                color: "var(--ink-2)",
+                fontSize: "0.875rem",
+                lineHeight: 1.5,
+              })}
+            >
+              <IconInfoCircle
+                aria-hidden="true"
+                width={18}
+                height={18}
+                className={css({ flexShrink: 0, marginTop: "1px" })}
+              />
+              <span>
+                <span>‘{keyword}’ 결과가 없어 </span>
+                <strong className={css({ color: "var(--ink)" })}>
+                  “{relaxed.keyword}”
+                </strong>
+                <span>
+                  {" "}
+                  검색 결과를 보여드려요 (영문 대문자로 바꿔 찾았어요)
+                </span>
+              </span>
+            </p>
           )}
           {products.map((product: SimplifiedProduct, index: number) => (
             <Link

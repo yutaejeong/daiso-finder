@@ -140,6 +140,8 @@ GA4 는 이탈 지점을 직접 알려주지 않으므로, 나가기 직전 상�
   뜻 — 오타, 합성어, 취급하지 않는 브랜드 등)와 `not_in_store`(상품은 있는데 이
   매장에 재고가 없다)로 가른다. 근거는 `scanned_count`(첫 페이지를 채우느라 훑어본
   카탈로그 상품 수)로, `/api/products` 스트림의 마지막 진행률에서 받는다.
+  가맹·입점 매장(`directlyOperated: false`)이면 둘 다 아니고 `no_stock_data`
+  (2026-11-30~) — 재고가 공개되지 않는 매장이라 검색어와 무관하다.
   매장 검색은 검색어를 고쳐서 다시 찾은 뒤에도 비었을 때 `no_match`.
 - `error_kind` — 사람이 읽는 `message` 대신 묶어 보는 짧은 값.
 
@@ -182,6 +184,24 @@ GA4 는 이탈 지점을 직접 알려주지 않으므로, 나가기 직전 상�
 붙는다. 세션의 마지막 `page_exit` 에서 `last_search_empty = true` 이면 0건을 보고
 나간 것이다.
 
+#### 상품 검색어 대문자 재검색 · 가맹점 안내 (2026-11-30)
+
+GA 로 본 11/13~11/29 상품 검색 0건 2,529건 중 22% 는 4로 시작하는 가맹점(113곳,
+상품 결과가 한 번도 없었다), 19% 는 7로 시작하는 입점 매장에서 나왔다. 다이소 매장
+데이터의 `directYn` 이 이 둘은 전부 `N`, 직영점(1로 시작)은 전부 `Y` 다. 또 다이소
+상품 검색은 영문 대소문자를 가려서 `usb`·`hdmi`·`led` 는 0건, `USB`·`HDMI`·`LED` 는
+결과가 나온다.
+
+- `/api/products` 는 첫 페이지가 비고 검색어에 영문 소문자가 있으면 대문자로 한 번 더
+  찾는다(`productRelaxCandidates`). 응답의 `relaxed` 가 실제 검색어이고, 화면은 다음
+  페이지를 그 검색어로 받는다. `search_result` 의 `relaxed_step = uppercase`.
+- 매장 응답에 `directlyOperated` 를 실었다. 가맹점 화면에는 처음부터 안내가 붙고,
+  0건이면 "검색 결과가 없습니다" 대신 같은 검색어로 가까운 직영점 3곳(좌표 검색)을
+  보여 준다. 누르면 `franchise_nearby_click`(`branch_code`, `to_branch_code`,
+  `keyword`, `result_position`, `result_count`). 홈 매장 목록에는 "재고 정보 없음" 표시.
+- 효과는 `empty_reason = no_stock_data` 인 `search_result` 뒤에 `franchise_nearby_click`
+  → 직영점 `product_found` 로 이어지는지로 본다.
+
 #### 매장 검색어 자동 완화
 
 점포명은 `부산양정점` 처럼 붙어 있고 `다이소` 가 없어서 말하듯 쓴 검색어가 0건이
@@ -201,6 +221,13 @@ GA4 는 이탈 지점을 직접 알려주지 않으므로, 나가기 직전 상�
 바로 이동, `branch_code` / `product_id`), `product_detail_view`,
 `product_load_more`, `other_branch_click`, `branch_address_click`,
 `branch_address_copy`, `branch_directions_click`, `pwa_*`).
+
+설치 안내는 2026-11-30 부터 화면 하단 배너가 아니라 푸터의 `/install` 페이지에만 있다
+(28일 기준 배너 노출 3,366명 → 설치 30명). 그래서 `pwa_install_banner_*`,
+`pwa_install_*_modal_view` 는 그날로 끊기고, 대신 `/install` 의 `page_view` 와
+`pwa_install_page_click`(`platform`: `ios-safari`·`ios-other`·`android`·`desktop`,
+`method`: `prompt` 브라우저 설치 창 · `instructions` 설치 방법으로 이동)을 본다.
+`pwa_install_prompt_result`(`outcome`), `pwa_installed` 는 그대로다.
 `branch_click` 과 `product_detail_view` 에는 `result_position` / `result_count`
 가 붙어서 결과 목록의 몇 번째를 고르는지 볼 수 있다. `branch_click` 에는
 `relaxed_step` 도 붙는다(위 "매장 검색어 자동 완화").
@@ -287,7 +314,8 @@ GA4 는 이탈 지점을 직접 알려주지 않으므로, 나가기 직전 상�
 `product_found`(목적 달성), `branch_directions_click`(매장 방문 의사),
 `pwa_installed`. `product_located` 는 이벤트 이름이 아니라 `funnel_step` 의
 `step_name` 값이라 주요 이벤트로 고를 수 없다. 2026-10-18 기준 주요 이벤트는
-기본값 `purchase` 하나뿐이었다.
+기본값 `purchase` 하나뿐이었고, 2026-11-30 에 `product_found` 를 추가했다(집계는
+기본값인 이벤트마다. 소급되지 않으므로 그 전 기간은 이벤트 수로 본다).
 
 ### 탐색 대시보드 — "다이소 파인더 대시보드"
 

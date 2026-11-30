@@ -3,6 +3,7 @@ import { SITE_NAME } from "@/lib/site";
 
 const footerLinks = [
   { href: "/about", label: "서비스 소개" },
+  { href: "/install", label: "앱 설치" },
   { href: "/contact", label: "문의" },
   { href: "/privacy", label: "개인정보 처리방침" },
   { href: "/developers", label: "개발자" },

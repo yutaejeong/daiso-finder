@@ -242,7 +242,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
           tags: ["products"],
           summary: "Search in-stock products inside one store",
           description:
-            "Searches the Daiso catalogue for `keyword`, keeps only products that are currently in stock at `branchCode`, and enriches each one with its shelf placement (floor and zone). Set `stream=1` to receive NDJSON progress events instead of a single JSON body, because a page can take several seconds to assemble.",
+            'Searches the Daiso catalogue for `keyword`, keeps only products that are currently in stock at `branchCode`, and enriches each one with its shelf placement (floor and zone). Set `stream=1` to receive NDJSON progress events instead of a single JSON body, because a page can take several seconds to assemble. The catalogue search is case-sensitive for Latin letters and product names spell them in capitals (`USB`, `HDMI`), so when the first page of a keyword with lowercase letters is empty the server retries it in capitals; the `relaxed` field of the result then holds the keyword that was searched, and later pages must be requested with it. Pass `relax=false` to turn this off. Stores whose `directlyOperated` is `false` are franchise or shop-in-shop stores that rarely publish stock, so an empty result there usually means "no stock data", not "not sold"; try a nearby store with `directlyOperated: true`.',
           parameters: [
             queryParam(
               "branchCode",
@@ -272,6 +272,11 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               "stream",
               "Set to `1` to stream NDJSON progress events. Equivalent to sending `Accept: application/x-ndjson`.",
               { type: "string", enum: ["1"] },
+            ),
+            queryParam(
+              "relax",
+              "Set to `false` to search the keyword exactly as given instead of retrying it in capitals when the first page is empty.",
+              { type: "boolean", default: true },
             ),
           ],
           responses: {
@@ -550,6 +555,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
             "address",
             "openTime",
             "closeTime",
+            "directlyOperated",
           ],
           properties: {
             code: {
@@ -583,6 +589,12 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               type: "string",
               description: "Closing time, HH:MM.",
               examples: ["22:00"],
+            },
+            directlyOperated: {
+              type: "boolean",
+              description:
+                "Whether Daiso operates the store directly. Franchise and shop-in-shop stores (`false`) rarely publish stock, so product searches there usually come back empty.",
+              examples: [true],
             },
           },
         },
@@ -642,6 +654,26 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               type: "integer",
               description: "Value to pass as `currentPage` for the next page.",
             },
+            relaxed: { $ref: "#/components/schemas/ProductRelaxation" },
+          },
+        },
+        ProductRelaxation: {
+          type: "object",
+          title: "ProductRelaxation",
+          description:
+            "Present only when the keyword as given found nothing on the first page and a rewritten keyword did. Request later pages with `keyword`.",
+          required: ["keyword", "step"],
+          properties: {
+            keyword: {
+              type: "string",
+              description: "The keyword that was actually searched.",
+              examples: ["USB"],
+            },
+            step: {
+              type: "string",
+              enum: ["uppercase"],
+              description: "How the keyword was rewritten.",
+            },
           },
         },
         ProductStreamEvent: {
@@ -693,6 +725,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
                 },
                 hasMore: { type: "boolean" },
                 nextPage: { type: "integer" },
+                relaxed: { $ref: "#/components/schemas/ProductRelaxation" },
               },
             },
             {

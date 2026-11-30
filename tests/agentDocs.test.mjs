@@ -84,6 +84,14 @@ test("markdown representation is page-aware", () => {
   assert.match(buildMarkdownForPath("/unknown"), /현재 페이지: \/unknown/);
 });
 
+test("install page has a markdown representation with every platform", () => {
+  const markdown = buildMarkdownForPath("/install");
+  assert.match(markdown, /앱 설치 안내 \(\/install\)/);
+  for (const heading of ["iPhone·iPad", "Android", "PC"]) {
+    assert.ok(markdown.includes(`## ${heading}`), `missing ${heading}`);
+  }
+});
+
 test("markdown documentation points at the canonical host", () => {
   // apex 는 www 로 307 리다이렉트되므로 문서에 남은 apex 주소는 에이전트에게
   // 불필요한 왕복을 시킨다.

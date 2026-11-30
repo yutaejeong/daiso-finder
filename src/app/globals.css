@@ -439,6 +439,12 @@
     border-radius: 8px;
   }
 
+  /* 앱 화면 하단은 한 줄을 지킨다. 링크 다섯 개가 375px 폰에서 두 줄로 꺾이면
+     결과 목록 높이를 한 줄만큼 빼앗는다. */
+  .site-footer--compact .site-footer__links a {
+    padding: 6px 4px;
+  }
+
   .site-footer__links li + li::before {
     content: "·";
     margin-right: 4px;

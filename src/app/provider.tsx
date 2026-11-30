@@ -1,6 +1,5 @@
 "use client";
 
-import { PWAInstallBanner } from "@/components/PWAInstallBanner";
 import {
   ErrorModalProvider,
   useErrorModal,
@@ -11,7 +10,8 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { startPwaInstallCapture } from "@/lib/pwaInstall";
+import { useEffect, useState } from "react";
 
 function QueryProvider({ children }: { children: React.ReactNode }) {
   const { showError } = useErrorModal();
@@ -60,10 +60,15 @@ function QueryProvider({ children }: { children: React.ReactNode }) {
 }
 
 export default function Provider({ children }: { children: React.ReactNode }) {
+  // 설치 안내는 /install 에만 있지만, 브라우저의 설치 가능 신호는 처음 연 화면에서
+  // 한 번만 오므로 앱 전체에서 미리 받아 둔다.
+  useEffect(() => {
+    startPwaInstallCapture();
+  }, []);
+
   return (
     <ErrorModalProvider>
       <QueryProvider>{children}</QueryProvider>
-      <PWAInstallBanner />
     </ErrorModalProvider>
   );
 }

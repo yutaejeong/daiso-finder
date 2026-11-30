@@ -110,6 +110,35 @@ export function branchRelaxCandidates(keyword: string): RelaxCandidate[] {
 }
 
 // ---------------------------------------------------------------------------
+// 상품 검색어 완화
+// ---------------------------------------------------------------------------
+
+/**
+ * 상품 검색이 0건일 때 어떻게 고쳐서 다시 찾았는지.
+ *
+ * - `uppercase`: 영문을 대문자로 바꿨다. 다이소 상품 검색은 영문 대소문자를 가리고
+ *   상품명은 `USB`·`HDMI`·`LED` 처럼 대문자로 적혀 있어서, `usb` 는 0건인데
+ *   `USB` 는 수십 건이 나온다(2026-11-30 확인).
+ */
+export type ProductRelaxStep = "uppercase";
+
+export interface ProductRelaxCandidate {
+  keyword: string;
+  step: ProductRelaxStep;
+}
+
+/** 상품 검색 첫 페이지가 비었을 때 다시 시도해 볼 검색어. */
+export function productRelaxCandidates(
+  keyword: string,
+): ProductRelaxCandidate[] {
+  const original = collapse(keyword);
+  const upper = original.toUpperCase();
+  // 영문 소문자가 없으면 대문자로 바꿔도 같은 검색이다.
+  if (!/[a-z]/.test(original) || upper === original) return [];
+  return [{ keyword: upper, step: "uppercase" }];
+}
+
+// ---------------------------------------------------------------------------
 // 상품 번호
 // ---------------------------------------------------------------------------
 

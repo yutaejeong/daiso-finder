@@ -116,7 +116,10 @@ export default function AboutPage() {
           <li>매장 안에서 상품명을 검색해 재고 수량과 가격 확인</li>
           <li>재고가 있는 상품의 진열 층(stairNo)과 구역(zoneNo) 안내</li>
           <li>현재 매장에 재고가 없을 때 재고가 있는 주변 매장 추천</li>
-          <li>홈 화면에 설치해 앱처럼 쓸 수 있는 PWA 지원</li>
+          <li>
+            홈 화면에 설치해 앱처럼 쓸 수 있는 PWA 지원(
+            <Link href="/install">설치 방법</Link>)
+          </li>
           <li>
             사람이 아닌 AI 에이전트도 쓸 수 있는 공개 REST API 와 MCP 서버
           </li>

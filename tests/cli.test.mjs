@@ -61,8 +61,7 @@ test("--sandbox routes every request to the fixture endpoints", () => {
     "/api/sandbox/branches/search",
   );
   assert.equal(
-    buildUrl("/products/1019373", sandbox, { branchCode: "11199" })
-      .pathname,
+    buildUrl("/products/1019373", sandbox, { branchCode: "11199" }).pathname,
     "/api/sandbox/products/1019373",
   );
 });
@@ -104,6 +103,7 @@ test("formats stores, products and availability for humans", () => {
       closeTime: "22:00",
       lat: 37.497175,
       lng: 127.027926,
+      directlyOperated: true,
     },
   ]);
   assert.match(stores, /11199/);

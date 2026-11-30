@@ -73,7 +73,7 @@ export const MCP_TOOLS = [
     name: "search_products",
     title: "Search in-store products",
     description:
-      "Search product stock, price, floor, and zone inside a Daiso store. Requires branchCode.",
+      "Search product stock, price, floor, and zone inside a Daiso store. Requires branchCode. Stores with directlyOperated=false (franchise or shop-in-shop) rarely publish stock, so prefer a nearby directly operated store when this returns nothing.",
     inputSchema: {
       type: "object",
       properties: {

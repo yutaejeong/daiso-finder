@@ -39,6 +39,9 @@ test(
     assert.match(html, /href="\/about"/);
     assert.match(html, /href="\/developers"/);
     assert.match(html, /href="\/privacy"/);
+    assert.match(html, /href="\/install"/);
+    // 설치 안내는 /install 로 옮겼다. 화면을 가리는 배너가 돌아오면 안 된다.
+    assert.doesNotMatch(html, /aria-label="앱 설치 안내"/);
     // 안전 영역(노치·홈 인디케이터)까지 페이지를 확장한다는 선언.
     assert.match(html, /<meta name="viewport"[^>]*viewport-fit=cover/);
   },
@@ -68,7 +71,13 @@ test(
 );
 
 test("trust anchor pages carry real content", options, async () => {
-  for (const path of ["/about", "/contact", "/privacy", "/developers"]) {
+  for (const path of [
+    "/about",
+    "/install",
+    "/contact",
+    "/privacy",
+    "/developers",
+  ]) {
     const response = await fetch(url(path));
     assert.equal(response.status, 200, `${path} returned ${response.status}`);
 
@@ -94,25 +103,29 @@ test("markdown negotiation varies on Accept", options, async () => {
   assert.match(await response.text(), /## 언제 쓰나요/);
 });
 
-test("the negotiated markdown variant is never shared-cached", options, async () => {
-  // 앱 라우터 페이지 응답의 Vary 는 Next 가 덮어써서 HTML 표현에 Accept 를 넣을 수
-  // 없다. 대신 Markdown 표현을 저장 불가로 내려 공유 캐시가 두 표현을 섞지 못하게
-  // 한다. 이 보장이 깨지면 브라우저가 raw Markdown 을 받을 수 있다.
-  for (const path of ["/", "/privacy", "/developers"]) {
-    const response = await fetch(url(path), {
-      headers: { Accept: "text/markdown" },
-    });
+test(
+  "the negotiated markdown variant is never shared-cached",
+  options,
+  async () => {
+    // 앱 라우터 페이지 응답의 Vary 는 Next 가 덮어써서 HTML 표현에 Accept 를 넣을 수
+    // 없다. 대신 Markdown 표현을 저장 불가로 내려 공유 캐시가 두 표현을 섞지 못하게
+    // 한다. 이 보장이 깨지면 브라우저가 raw Markdown 을 받을 수 있다.
+    for (const path of ["/", "/privacy", "/developers"]) {
+      const response = await fetch(url(path), {
+        headers: { Accept: "text/markdown" },
+      });
 
-    assert.equal(response.status, 200);
-    assert.match(response.headers.get("content-type"), /text\/markdown/);
-    assert.match(
-      response.headers.get("cache-control") ?? "",
-      /no-store/,
-      `${path} markdown variant is storable by shared caches`,
-    );
-    assert.match(response.headers.get("vary"), /accept/i);
-  }
-});
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("content-type"), /text\/markdown/);
+      assert.match(
+        response.headers.get("cache-control") ?? "",
+        /no-store/,
+        `${path} markdown variant is storable by shared caches`,
+      );
+      assert.match(response.headers.get("vary"), /accept/i);
+    }
+  },
+);
 
 test("markdown negotiation preserves trust-page content", options, async () => {
   const response = await fetch(url("/privacy"), {
@@ -167,16 +180,20 @@ test("parameter validation errors are structured JSON", options, async () => {
   assert.ok(body.hint);
 });
 
-test("unsupported methods use the structured API error shape", options, async () => {
-  const { response, body } = await getJson("/api/products", {
-    method: "POST",
-  });
+test(
+  "unsupported methods use the structured API error shape",
+  options,
+  async () => {
+    const { response, body } = await getJson("/api/products", {
+      method: "POST",
+    });
 
-  assert.equal(response.status, 405);
-  assert.equal(response.headers.get("allow"), "GET, HEAD, OPTIONS");
-  assert.equal(body.code, "method_not_allowed");
-  assert.ok(body.hint);
-});
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get("allow"), "GET, HEAD, OPTIONS");
+    assert.equal(body.code, "method_not_allowed");
+    assert.ok(body.hint);
+  },
+);
 
 test(
   "the API index lists every operation and discovery document",

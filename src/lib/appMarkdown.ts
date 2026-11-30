@@ -50,7 +50,7 @@ const APP_MARKDOWN = `# Daiso Finder (다이소 파인더)
 | \`currentPage\` | number | 페이지 번호 (기본값: 1) |
 | \`pageSize\` | number | 페이지당 결과 수 (기본값: 10) |
 
-응답: \`[{ code, name, lat, lng, address, openTime, closeTime }]\`
+응답: \`[{ code, name, lat, lng, address, openTime, closeTime, directlyOperated }]\` — \`directlyOperated: false\` 인 가맹·입점 매장은 재고를 거의 공개하지 않아 상품 검색이 대부분 0건입니다.
 
 ### 매장 상세 조회
 
@@ -147,8 +147,36 @@ ${SITE_NAME}는 아성다이소의 공식 서비스가 아닌 개인 오픈소�
 ## 관련 문서
 
 - [개발자 포털](/developers)
+- [앱 설치](/install)
 - [문의](/contact)
 - [개인정보 처리방침](/privacy)
+`,
+  "/install": `# ${SITE_NAME} 앱으로 설치하기
+
+${SITE_NAME}는 PWA 라서 앱스토어 없이 홈 화면에 추가해 앱처럼 쓸 수 있습니다. 가입이나 권한 요청은 없습니다.
+
+## iPhone·iPad (Safari)
+
+1. Safari 화면 아래(iPad 는 위)의 공유 버튼을 누릅니다.
+2. '홈 화면에 추가'를 고릅니다.
+3. 오른쪽 위 '추가'를 누릅니다.
+
+카카오톡·네이버 앱 안에서 열었다면 먼저 Safari 로 엽니다. iOS 16.4 이상의 Chrome 공유 메뉴에도 같은 항목이 있습니다.
+
+## Android (Chrome·삼성 인터넷)
+
+1. Chrome 은 오른쪽 위 메뉴(⋮), 삼성 인터넷은 아래 메뉴(≡)를 누릅니다.
+2. '앱 설치' 또는 '홈 화면에 추가'를 고릅니다.
+3. '설치'를 누릅니다.
+
+## PC (Chrome·Edge)
+
+1. 주소창 오른쪽 끝의 설치 아이콘(또는 메뉴의 '앱 설치')을 누릅니다.
+2. '설치'를 누르면 별도 창으로 열립니다.
+
+## 삭제
+
+휴대폰은 홈 화면 아이콘을 길게 눌러 삭제하고, PC 는 앱 창 메뉴에서 '제거'를 고릅니다.
 `,
   "/contact": `# ${SITE_NAME} 문의
 
@@ -184,7 +212,7 @@ ${SITE_NAME}는 회원 가입이 없고 이름, 연락처, 결제 수단 같은 
 ## 브라우저에 저장되는 정보
 
 - 최근 본 매장 목록은 브라우저의 로컬 저장소에 저장됩니다.
-- PWA 설치 안내 등 일부 화면 상태도 브라우저에 저장될 수 있습니다.
+- 처음 방문인지를 가리는 표시와 검색 결과 스크롤 위치 같은 일부 화면 상태도 브라우저에 저장될 수 있습니다.
 - 최근 매장 항목의 삭제 버튼이나 브라우저 저장소 삭제 기능으로 제거할 수 있습니다.
 
 ## 외부 서비스로 전달되는 정보
@@ -279,6 +307,8 @@ const PAGE_INTROS: Record<string, string> = {
     "현재 페이지: 개발자 포털 (/developers) — 퀵스타트, 엔드포인트, 오류 코드, MCP, CLI, 샌드박스 안내\n",
   "/about":
     "현재 페이지: 서비스 소개 (/about) — 서비스 목적, 데이터 출처, 운영 주체\n",
+  "/install":
+    "현재 페이지: 앱 설치 안내 (/install) — iPhone·Android·PC 홈 화면 추가 방법\n",
   "/contact": "현재 페이지: 문의 (/contact) — 버그 제보와 연동 문의 창구\n",
   "/privacy":
     "현재 페이지: 개인정보 처리방침 (/privacy) — 수집하지 않는 정보와 외부 전달 범위\n",

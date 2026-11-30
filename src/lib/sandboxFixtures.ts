@@ -15,6 +15,7 @@ export const SANDBOX_STORES: SimplifiedBranch[] = [
     address: "서울특별시 강남구 강남대로 422 (역삼동)",
     openTime: "10:00",
     closeTime: "22:00",
+    directlyOperated: true,
   },
   {
     code: "10528",
@@ -24,6 +25,7 @@ export const SANDBOX_STORES: SimplifiedBranch[] = [
     address: "서울특별시 중구 명동길 43 (명동1가)",
     openTime: "10:00",
     closeTime: "22:00",
+    directlyOperated: true,
   },
   {
     code: "10962",
@@ -33,6 +35,7 @@ export const SANDBOX_STORES: SimplifiedBranch[] = [
     address: "서울특별시 마포구 홍익로 25 (서교동)",
     openTime: "10:00",
     closeTime: "23:00",
+    directlyOperated: true,
   },
 ];
 

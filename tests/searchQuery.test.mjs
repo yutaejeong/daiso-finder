@@ -8,6 +8,7 @@ import {
   describeSearch,
   isRelaxStep,
   parseProductNumber,
+  productRelaxCandidates,
   relateKeywords,
 } from "@/lib/searchQuery";
 
@@ -221,4 +222,17 @@ test("location searches do not enter the keyword history", () => {
   assert.equal(params.query_kind, "location");
   assert.equal(params.empty_streak, 0);
   assert.equal(next, previous);
+});
+
+test("product keywords with lowercase Latin letters are retried in capitals", () => {
+  // 다이소 상품 검색은 대소문자를 가린다: usb 0건, USB 수십 건(2026-11-30).
+  assert.deepEqual(productRelaxCandidates("usb"), [
+    { keyword: "USB", step: "uppercase" },
+  ]);
+  assert.deepEqual(productRelaxCandidates(" c타입  hdmi "), [
+    { keyword: "C타입 HDMI", step: "uppercase" },
+  ]);
+  for (const unchanged of ["USB", "수세미", "1047181", "LED 전구"]) {
+    assert.deepEqual(productRelaxCandidates(unchanged), [], unchanged);
+  }
 });
