@@ -29,6 +29,7 @@ Daiso Finder 를 쓰면 안 되는 상황:
 - [매장 상세](https://www.daiso-finder.kr/branch/[code]): 매장별 상품 검색 — 가격, 재고 수량, 층/구역 표시
 - [개발자 포털](https://www.daiso-finder.kr/developers): 퀵스타트, 엔드포인트, 오류 코드, MCP, CLI, 샌드박스
 - [서비스 소개](https://www.daiso-finder.kr/about): 서비스 목적, 데이터 출처, 운영 주체
+- [앱 설치](https://www.daiso-finder.kr/install): iPhone·Android·PC 홈 화면에 추가하는 방법
 - [문의](https://www.daiso-finder.kr/contact): 버그 제보 및 연동 문의 창구
 - [개인정보 처리방침](https://www.daiso-finder.kr/privacy): 수집하지 않는 정보와 외부 전달 범위
 

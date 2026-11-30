@@ -58,6 +58,12 @@ export type SimplifiedBranch = {
   address: string;
   openTime: string;
   closeTime: string;
+  /**
+   * 다이소 직영점인지(`directYn`). 가맹·입점 매장은 다이소몰에 재고를 거의 공개하지
+   * 않아서 상품 검색이 대부분 0건이다(2026-11 GA: 4로 시작하는 가맹점 113곳은 상품
+   * 결과가 한 번도 없었다). 이 필드가 생기기 전에 저장된 최근 매장에는 없다.
+   */
+  directlyOperated: boolean;
 };
 
 export type SimplifiedBranchResponse = SimplifiedBranch[];

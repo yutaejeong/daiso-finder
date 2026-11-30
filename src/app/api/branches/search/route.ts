@@ -6,6 +6,7 @@ import {
   missingParameter,
   upstreamErrorOrNull,
 } from "@/lib/apiError";
+import { simplifyBranch } from "@/lib/daisoBranches";
 import { logSearch, searchLogSource } from "@/lib/searchLog";
 import {
   RELAXED_KEYWORD_HEADER,
@@ -91,30 +92,17 @@ export async function GET(request: Request) {
       });
     }
 
-    return new Response(
-      JSON.stringify(
-        branches.map((branch) => ({
-          code: branch.strCd,
-          name: branch.strNm,
-          lat: branch.strLttd,
-          lng: branch.strLitd,
-          address: branch.strAddr,
-          openTime: branch.opngTime,
-          closeTime: branch.clsngTime,
-        })),
-      ),
-      {
-        headers: {
-          "Content-Type": "application/json",
-          // 본문은 매장 배열 그대로 두고, 고쳐서 찾았다는 사실만 헤더로 알린다.
-          // 헤더 값은 ASCII 만 되므로 검색어는 퍼센트 인코딩한다.
-          ...(relaxed && {
-            [RELAXED_KEYWORD_HEADER]: encodeURIComponent(relaxed.keyword),
-            [RELAXED_STEP_HEADER]: relaxed.step,
-          }),
-        },
+    return new Response(JSON.stringify(branches.map(simplifyBranch)), {
+      headers: {
+        "Content-Type": "application/json",
+        // 본문은 매장 배열 그대로 두고, 고쳐서 찾았다는 사실만 헤더로 알린다.
+        // 헤더 값은 ASCII 만 되므로 검색어는 퍼센트 인코딩한다.
+        ...(relaxed && {
+          [RELAXED_KEYWORD_HEADER]: encodeURIComponent(relaxed.keyword),
+          [RELAXED_STEP_HEADER]: relaxed.step,
+        }),
       },
-    );
+    });
   } catch (error) {
     if (isFirstPage) {
       logSearch({

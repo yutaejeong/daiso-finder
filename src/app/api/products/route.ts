@@ -8,6 +8,7 @@ import {
 } from "@/lib/apiError";
 import { selStoreDisplay, selStoreStock } from "@/lib/daisoStock";
 import { SearchLogEntry, logSearch, searchLogSource } from "@/lib/searchLog";
+import { productRelaxCandidates } from "@/lib/searchQuery";
 import {
   Product,
   ProductApiResponse,
@@ -192,6 +193,38 @@ async function collectProducts(
   };
 }
 
+/**
+ * 첫 페이지가 비면 검색어를 고쳐서 다시 찾는다(`productRelaxCandidates`).
+ * 다음 페이지에서는 하지 않는다. 클라이언트가 응답의 `relaxed.keyword` 로
+ * 이어서 요청하기 때문이다.
+ */
+async function searchProducts(
+  keyword: string,
+  currentPage: number,
+  branchCode: string,
+  allowRelax: boolean,
+  onProgress?: (progress: ProductSearchProgress) => void,
+): Promise<ProductApiResponse> {
+  const result = await collectProducts(
+    keyword,
+    currentPage,
+    branchCode,
+    onProgress,
+  );
+  if (result.products.length > 0 || !allowRelax) return result;
+
+  for (const candidate of productRelaxCandidates(keyword)) {
+    const retry = await collectProducts(
+      candidate.keyword,
+      currentPage,
+      branchCode,
+      onProgress,
+    );
+    if (retry.products.length > 0) return { ...retry, relaxed: candidate };
+  }
+  return result;
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const keyword = searchParams.get("keyword");
@@ -203,6 +236,7 @@ export async function GET(request: NextRequest) {
     (request.headers.get("accept") ?? "").includes("application/x-ndjson");
   // "더 보기" 로 이어지는 다음 페이지는 같은 검색의 연장이므로 첫 페이지만 기록한다.
   const isFirstPage = currentPage === 1 || isNaN(currentPage);
+  const allowRelax = isFirstPage && searchParams.get("relax") !== "false";
   const source = searchLogSource(request.headers);
 
   /** 검색어를 스프레드시트에 쌓는다. 응답을 막지 않는다. */
@@ -237,7 +271,12 @@ export async function GET(request: NextRequest) {
 
   if (!wantsStream) {
     try {
-      const result = await collectProducts(keyword, currentPage, branchCode);
+      const result = await searchProducts(
+        keyword,
+        currentPage,
+        branchCode,
+        allowRelax,
+      );
       logProductSearch({ resultCount: result.products.length });
       return new Response(JSON.stringify(result), {
         headers: { "Content-Type": "application/json" },
@@ -276,10 +315,11 @@ export async function GET(request: NextRequest) {
       };
 
       try {
-        const result = await collectProducts(
+        const result = await searchProducts(
           keyword,
           currentPage,
           branchCode,
+          allowRelax,
           (progress) => send({ type: "progress", ...progress }),
         );
         logProductSearch({ resultCount: result.products.length });

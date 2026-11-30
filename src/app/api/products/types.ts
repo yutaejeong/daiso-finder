@@ -1,3 +1,5 @@
+import type { ProductRelaxCandidate } from "@/lib/searchQuery";
+
 export interface Product {
   pdNo: string;
   pdNm: string;
@@ -77,6 +79,11 @@ export interface ProductApiResponse {
   products: SimplifiedProduct[];
   hasMore: boolean;
   nextPage: number;
+  /**
+   * 원래 검색어가 0건이라 고쳐서 다시 찾았을 때만 있다. 다음 페이지는 이
+   * 검색어로 이어서 받아야 한다.
+   */
+  relaxed?: ProductRelaxCandidate;
 }
 
 export interface OtherBranchStock {

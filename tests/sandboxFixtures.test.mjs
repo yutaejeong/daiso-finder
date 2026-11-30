@@ -17,6 +17,7 @@ const STORE_FIELDS = [
   "address",
   "openTime",
   "closeTime",
+  "directlyOperated",
 ];
 const PRODUCT_FIELDS = [
   "id",

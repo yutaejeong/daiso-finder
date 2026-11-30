@@ -27,6 +27,7 @@ export function simplifyBranch(branch: Branch): SimplifiedBranch {
     address: branch.strAddr,
     openTime: branch.opngTime,
     closeTime: branch.clsngTime,
+    directlyOperated: branch.directYn === "Y",
   };
 }
 

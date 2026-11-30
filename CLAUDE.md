@@ -88,7 +88,7 @@ a test asserts they stay in sync.
 
 ### Pages that must stay server-rendered
 
-`/about`, `/contact`, `/privacy`, and `/developers` render their body text on the server so
+`/about`, `/install`, `/contact`, `/privacy`, and `/developers` render their body text on the server so
 crawlers and agents see it without running JavaScript. The homepage is just the search UI
 (`src/app/HomeClient.tsx` inside `AppShell`): the service description, how-to, popular
 stores and API blurb that used to sit below the fold now live on `/about`, so keep
@@ -116,7 +116,7 @@ Two shells, both styled by plain classes in `globals.css`:
 - **App screens** (`/`, `/branch/**`, 404/error) use `AppShell` (`.app-shell`): fixed to
   `100dvh`, the document itself never scrolls, only the result list (`overscroll-behavior:
   contain`) does. Padding is `max(gutter, env(safe-area-inset-*))`.
-- **Content pages** (`/about`, `/contact`, `/privacy`, `/developers`) use `ContentPage`
+- **Content pages** (`/about`, `/install`, `/contact`, `/privacy`, `/developers`) use `ContentPage`
   (`.page`): the *document* scrolls, with a sticky translucent `SiteHeader`. Do not put an
   inner scroll container back in — Safari only collapses its toolbars and tints the
   status bar from the page background when the document scrolls.
@@ -125,10 +125,9 @@ Safari/iOS rules that are easy to regress:
 
 - `viewport-fit=cover` (layout.tsx) plus the `--sat/--sar/--sab/--sal` variables are what
   keep content out of the notch and home indicator. Anything `position: fixed` must pad
-  itself with them too (see `PWAInstallBanner`, `.modal`).
+  itself with them too (see `.modal`).
 - `theme-color` in `layout.tsx` and `--bg` in `globals.css` must stay the same value, and
   `<html>` carries the background, so overscroll and the toolbars blend into the page.
-  The PWA install modal temporarily overrides `theme-color` with the dimmed backdrop colour.
 - Pinch zoom is deliberately allowed; inputs stay at 16px so iOS does not auto-zoom.
 - To eyeball notch layouts in a desktop browser, inject
   `:root{--sat:47px;--sab:34px}` and compare.
@@ -148,6 +147,11 @@ It has no dependency on the Next.js app and is covered by `tests/cli.test.mjs`.
 - `/branch/[code]` — store detail page with product search showing price, stock count, floor/zone info
 - `/developers` — developer portal (quickstart, endpoints, error codes, MCP, CLI, sandbox)
 - `/about` — what the service is, how to use it, popular stores, data source, API pointer
+- `/install` — how to add the PWA to the home screen (iOS/Android/PC). The bottom install
+  banner was removed on 2026-11-30 (3,366 viewers → 30 installs in 28 days); install help
+  lives only here, linked from the footer. `src/lib/pwaInstall.ts` captures
+  `beforeinstallprompt` app-wide (started from `provider.tsx`) so the page's "지금 설치하기"
+  button still works after client-side navigation. Do not bring back an overlay banner.
 - `/contact`, `/privacy` — trust anchor pages
 
 ### Client State
@@ -237,6 +241,18 @@ GA4 events (it imports no SDK, so tests load it directly). It came out of the ze
   turns it off. The body stays a bare store array; the keyword that actually matched travels in the
   `X-Search-Relaxed-Keyword` (percent-encoded) / `X-Search-Relaxed-Step` response headers, which
   `HomeClient` reads to show a notice and to keep paging with the relaxed keyword.
+- **Product keyword case.** Daiso's product search is case-sensitive for Latin letters and names
+  spell them in capitals (`usb` → 0, `USB` → dozens). `/api/products` retries an empty first page
+  in capitals (`productRelaxCandidates`, `relax=false` turns it off) and reports the searched
+  keyword in the body's `relaxed` field; `BranchClient` carries it in the infinite-query page
+  param so later pages (and cache restores) keep using it.
+- **Franchise stores.** Stores carry `directlyOperated` (Daiso's `directYn`). Franchise (`4xxxx`)
+  and shop-in-shop (`7xxxx`) stores are `false` and rarely publish stock — 4xxxx stores never
+  returned a product in Nov 2026. The branch page shows `FranchiseStoreHint`, and an empty product
+  search there shows `FranchiseEmptyResult` (nearest direct stores via a coordinate search, never a
+  keyword search, so nothing lands in the search-log sheet) instead of "검색 결과가 없습니다".
+  GA `empty_reason` is `no_stock_data` there. Recent-store entries saved before the field existed
+  lack it, so treat `undefined` as unknown, not franchise.
 - **Product numbers.** A 7-digit product number typed into the product search box
   (`parseProductNumber`) goes straight to the product detail page instead of searching.
 - **GA4 context.** `trackSearchResult()` adds `query_kind`, `query_length`, `prev_keyword_relation`,

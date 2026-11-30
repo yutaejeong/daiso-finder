@@ -60,6 +60,20 @@ function readRelaxed(response: Response): RelaxedSearch | null {
   }
 }
 
+const franchiseBadgeClass = css({
+  display: "inline-block",
+  marginLeft: "8px",
+  padding: "1px 7px",
+  borderRadius: "999px",
+  border: "1px solid var(--line-strong)",
+  color: "var(--muted)",
+  fontSize: "0.6875rem",
+  fontWeight: 600,
+  lineHeight: 1.6,
+  verticalAlign: "middle",
+  whiteSpace: "nowrap",
+});
+
 export function HomeClient({
   initialPopularBranches,
 }: {
@@ -512,7 +526,13 @@ export function HomeClient({
               }
             >
               <div className="card-body">
-                <h2 className="card-title">{branch.name}</h2>
+                <h2 className="card-title">
+                  <span>{branch.name}</span>
+                  {branch.directlyOperated === false && (
+                    // 가맹·입점 매장은 상품 재고가 거의 나오지 않는다. 고르기 전에 알린다.
+                    <span className={franchiseBadgeClass}>재고 정보 없음</span>
+                  )}
+                </h2>
                 <p className="card-text">{branch.address}</p>
               </div>
             </Link>
