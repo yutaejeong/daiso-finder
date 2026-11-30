@@ -53,6 +53,15 @@
     --sab: env(safe-area-inset-bottom, 0px);
     --sal: env(safe-area-inset-left, 0px);
 
+    /*
+     * 화면 오른쪽 아래 공유 버튼(FloatingShareButton). 푸터가 이 자리를 피하거나
+     * 버튼이 푸터 위로 올라설 때 같은 값을 써야 서로 겹치지 않는다.
+     */
+    --fab-size: 48px;
+    --fab-bottom: calc(max(16px, var(--sab)) + 12px);
+    /* 앱 화면 하단 푸터(홈)가 있으면 그 높이만큼 버튼을 올린다. 아래 :has 규칙 참고. */
+    --fab-lift: 0px;
+
     --scroll-thumb: #c5c9d2;
     --scroll-thumb-hover: #a4a9b5;
 
@@ -406,9 +415,18 @@
     }
   }
 
+  /*
+   * 홈은 화면에 고정된 앱 화면이라 하단 푸터 한 줄이 늘 공유 버튼 아래에 깔린다.
+   * 버튼을 푸터 위로 올린다. :has 를 모르는 브라우저에서는 예전처럼 겹칠 뿐이다.
+   */
+  html:has(.site-footer--compact) {
+    --fab-lift: 40px;
+  }
+
   .site-footer {
     margin-top: 40px;
-    padding: 18px 0 max(18px, var(--sab));
+    /* 문서가 끝까지 스크롤돼도 마지막 줄이 공유 버튼 위에 오도록 버튼 높이만큼 비워 둔다. */
+    padding: 18px 0 calc(var(--fab-bottom) + var(--fab-size) + 12px);
     border-top: 1px solid var(--line);
     text-align: center;
     color: var(--muted);

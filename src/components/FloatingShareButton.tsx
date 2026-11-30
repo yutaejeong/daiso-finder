@@ -105,7 +105,8 @@ export function FloatingShareButton() {
         aria-label="공유하기"
         className={css({
           position: "fixed",
-          bottom: "calc(max(16px, env(safe-area-inset-bottom, 0px)) + 12px)",
+          // 값은 globals.css 의 --fab-* 에 있다. 푸터와 겹치지 않게 함께 맞춘다.
+          bottom: "calc(var(--fab-bottom) + var(--fab-lift))",
           right: "max(16px, calc(50vw - 260px + 16px))",
           zIndex: 900,
           display: "flex",
@@ -124,8 +125,8 @@ export function FloatingShareButton() {
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            width: "48px",
-            height: "48px",
+            width: "var(--fab-size)",
+            height: "var(--fab-size)",
             borderRadius: "9999px",
             backgroundColor: "var(--surface)",
             color: "var(--ink)",
@@ -159,7 +160,7 @@ export function FloatingShareButton() {
           aria-live="polite"
           className={css({
             position: "fixed",
-            bottom: "calc(max(16px, env(safe-area-inset-bottom, 0px)) + 70px)",
+            bottom: "calc(var(--fab-bottom) + var(--fab-lift) + 58px)",
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 1000,
