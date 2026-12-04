@@ -138,7 +138,8 @@ WebKit (declaring both makes Chrome ignore the pseudo-elements anyway).
 
 ### Apps in Toss mini-app
 
-The Toss-app mini-app (앱인토스) lives in a separate repository, `daiso-finder-apps-in-toss`
+The Toss-app mini-app (앱인토스) lives in a separate repository,
+[`daiso-finder-apps-in-toss`](https://github.com/yutaejeong/daiso-finder-apps-in-toss)
 (Vite + React SPA on the Toss Design System, shipped as a static `.ait` bundle). This repo
 only serves its data. See `docs/apps-in-toss.md`.
 

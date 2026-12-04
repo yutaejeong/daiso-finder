@@ -1,7 +1,7 @@
 # 앱인토스(토스 앱 미니앱) — 서버 쪽
 
 다이소 파인더는 토스 앱 안의 미니앱으로도 나간다. 미니앱 번들(화면)은 별도 저장소
-**`daiso-finder-apps-in-toss`** 에 있고, 토스 디자인 시스템(TDS)으로 그린 Vite + React
+**[`daiso-finder-apps-in-toss`](https://github.com/yutaejeong/daiso-finder-apps-in-toss)** 에 있고, 토스 디자인 시스템(TDS)으로 그린 Vite + React
 정적 SPA 다. 콘솔 등록 절차·출시 체크리스트 대응·콘솔 입력 초안도 그 저장소의
 `docs/registration.md` 에 있다.
 
