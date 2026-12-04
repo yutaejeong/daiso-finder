@@ -68,11 +68,11 @@ changing the global layout.
 
 ### Apps in Toss mini-app
 
-`apps-in-toss/` is the Toss-app mini-app: a separate Vite + React SPA (own
-`pnpm-workspace.yaml` and lockfile, excluded from the root `tsconfig.json`) built into a
-static `.ait` bundle. It calls the deployed `/api/...` cross-origin; `src/middleware.ts`
-opens CORS only for the `*.tossmini.com` origins in `src/lib/appsInToss.ts`. Its `appName`
-must match the server default (a test checks it). Details: `docs/apps-in-toss.md`.
+The Toss-app mini-app lives in a separate repository (`daiso-finder-apps-in-toss`, Vite +
+React on the Toss Design System). It calls the deployed `/api/...` cross-origin;
+`src/middleware.ts` opens CORS only for the `*.tossmini.com` origins in
+`src/lib/appsInToss.ts`. Its `appName` must match `DEFAULT_APPS_IN_TOSS_APP_NAME`.
+Details: `docs/apps-in-toss.md`.
 
 ### CLI
 

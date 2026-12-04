@@ -104,16 +104,7 @@ npx daiso-finder-cli products 11199 수세미 --sandbox
 
 ## 앱인토스(토스 앱 미니앱)
 
-토스 앱 안에서 쓰는 미니앱 번들은 [`apps-in-toss/`](./apps-in-toss) 에 있습니다. Next.js 앱과 따로 설치·빌드하는 정적 SPA 이며, 배포된 사이트의 공개 API 를 부릅니다.
-
-```bash
-cd apps-in-toss
-pnpm install
-pnpm dev     # 로컬 브라우저 + 앱인토스 devtools
-pnpm build   # dist/ 와 daiso-finder.ait 생성 → 콘솔에 업로드
-```
-
-콘솔 등록 절차, 출시 체크리스트, 등록 문구 초안은 [`docs/apps-in-toss.md`](./docs/apps-in-toss.md) 를 참고하세요.
+토스 앱 안에서 쓰는 미니앱은 별도 저장소 `daiso-finder-apps-in-toss` 에 있습니다. 토스 디자인 시스템(TDS)으로 만든 정적 SPA 이며, 이 사이트의 공개 API 를 부릅니다. 이 저장소에서는 그 미니앱 출처(`https://daiso-finder.apps.tossmini.com` 등)에만 API CORS 를 엽니다 — [`docs/apps-in-toss.md`](./docs/apps-in-toss.md).
 
 ## API Route
 

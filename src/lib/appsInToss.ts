@@ -1,7 +1,7 @@
 /**
  * 앱인토스(토스 앱 안의 미니앱) 번들이 이 서비스의 API 를 부를 때 필요한 값들.
  *
- * 미니앱은 `apps-in-toss/` 의 정적 번들로 출시되고, 토스가 정한 출처
+ * 미니앱은 별도 저장소(daiso-finder-apps-in-toss)의 정적 번들로 출시되고, 토스가 정한 출처
  * (`https://<appName>.apps.tossmini.com` 등)에서 열린다. 그래서 번들이 부르는
  * `/api/...` 는 다른 출처 요청이 되고, 아래 출처만 CORS 로 허용한다.
  * 출처 목록은 공식 문서(SDK 3.x 마이그레이션 · 자주 묻는 질문 "외부 API 호출 시
@@ -14,7 +14,7 @@
 /**
  * 앱인토스 콘솔에 등록하는 appName. 한 번 등록하면 바꿀 수 없고, 출처 도메인과
  * `intoss://<appName>` 딥링크가 모두 이 값으로 정해진다.
- * `apps-in-toss/apps-in-toss.config.ts` 의 `appName` 과 같아야 한다.
+ * 미니앱 저장소의 `apps-in-toss.config.ts` 의 `appName` 과 같아야 한다.
  */
 export const DEFAULT_APPS_IN_TOSS_APP_NAME = "daiso-finder";
 

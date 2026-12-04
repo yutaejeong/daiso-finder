@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   APPS_IN_TOSS_SEARCH_SOURCE,
@@ -13,16 +12,11 @@ import {
 import { RELAXED_KEYWORD_HEADER, RELAXED_STEP_HEADER } from "@/lib/searchQuery";
 import { SEARCH_SOURCE_HEADER } from "@/lib/searchLog";
 
-test("the default app name matches apps-in-toss.config.ts", () => {
-  // 콘솔 업로드는 설정 파일의 appName 으로, CORS 는 서버 기본값으로 정해진다.
-  // 둘이 어긋나면 번들은 올라가도 API 호출이 모두 CORS 로 막힌다.
-  const config = readFileSync(
-    new URL("../apps-in-toss/apps-in-toss.config.ts", import.meta.url),
-    "utf8",
-  );
-  const match = config.match(/appName:\s*"([^"]+)"/);
-  assert.ok(match, "appName not found in apps-in-toss.config.ts");
-  assert.equal(match[1], DEFAULT_APPS_IN_TOSS_APP_NAME);
+test("the default app name is the mini-app's registered appName", () => {
+  // 미니앱 저장소(daiso-finder-apps-in-toss)의 apps-in-toss.config.ts 가 이 값으로
+  // 업로드된다. 둘이 어긋나면 번들은 올라가도 API 호출이 모두 CORS 로 막히므로,
+  // 바꿀 때는 두 저장소를 함께 바꾼다(또는 APPS_IN_TOSS_APP_NAME 으로 덮어쓴다).
+  assert.equal(DEFAULT_APPS_IN_TOSS_APP_NAME, "daiso-finder");
 });
 
 test("allows the four documented mini-app origins", () => {

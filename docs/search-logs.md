@@ -70,7 +70,7 @@ Script 웹앱이 대신 하므로 앱 쪽에는 추가 의존성이 없다.
 그대로라 이미 쌓인 행과 섞여도 어긋나지 않는다.
 
 `유입 경로` 는 웹 UI 가 요청에 붙이는 `x-search-source: web` 헤더로 구분한다.
-토스 앱 안의 미니앱(`apps-in-toss/`, docs/apps-in-toss.md)은 `x-search-source: toss`
+토스 앱 안의 미니앱(별도 저장소, docs/apps-in-toss.md)은 `x-search-source: toss`
 를 붙인다. 헤더가 없는 호출은 전부 `api` 로 본다. 미니앱은 `/api/views` 조회
 비콘을 보내지 않으므로(다른 출처 요청이라 서버가 버린다) 조회 행은 늘 `web` 이다.
 
