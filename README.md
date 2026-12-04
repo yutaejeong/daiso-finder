@@ -58,6 +58,7 @@ http://localhost:3000 에서 확인.
 | `WEBMCP_ORIGIN_TRIAL_TOKEN` | Chrome WebMCP Origin Trial 토큰. 설정하면 `Origin-Trial` 헤더로 내려가 배포 origin에서 `document.modelContext`를 활성화 |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry 오류 수집 DSN. 비우면 수집이 꺼짐 (`docs/sentry.md`) |
 | `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | Sentry 소스맵 업로드용. 없으면 업로드만 건너뜀 |
+| `APPS_IN_TOSS_APP_NAME` | 앱인토스 콘솔에 등록한 appName (쉼표로 여러 개). 그 미니앱 출처에만 API CORS 를 연다. 기본값 `daiso-finder` (`docs/apps-in-toss.md`) |
 
 ### 테스트
 
@@ -100,6 +101,19 @@ npx daiso-finder-cli products 11199 수세미 --sandbox
 ```
 
 소스는 [`cli/`](./cli) 에 있으며 `daiso-finder-cli` 이름으로 npm 에 배포합니다.
+
+## 앱인토스(토스 앱 미니앱)
+
+토스 앱 안에서 쓰는 미니앱 번들은 [`apps-in-toss/`](./apps-in-toss) 에 있습니다. Next.js 앱과 따로 설치·빌드하는 정적 SPA 이며, 배포된 사이트의 공개 API 를 부릅니다.
+
+```bash
+cd apps-in-toss
+pnpm install
+pnpm dev     # 로컬 브라우저 + 앱인토스 devtools
+pnpm build   # dist/ 와 daiso-finder.ait 생성 → 콘솔에 업로드
+```
+
+콘솔 등록 절차, 출시 체크리스트, 등록 문구 초안은 [`docs/apps-in-toss.md`](./docs/apps-in-toss.md) 를 참고하세요.
 
 ## API Route
 

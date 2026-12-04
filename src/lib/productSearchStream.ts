@@ -18,6 +18,13 @@ function searchError(message: string, code: string, cause?: unknown) {
 interface FetchOptions {
   onProgress?: (progress: ProductSearchProgress) => void;
   signal?: AbortSignal;
+  /**
+   * API 서버 주소. 웹 화면은 같은 출처라 비워 두고, 다른 출처에서 열리는
+   * 앱인토스 미니앱(`apps-in-toss/`)은 배포된 사이트 주소를 넘긴다.
+   */
+  baseUrl?: string;
+  /** `x-search-source` 값. 웹 화면은 `web`, 미니앱은 `toss`. */
+  source?: string;
 }
 
 function isStreamEvent(value: unknown): value is ProductStreamEvent {
@@ -35,16 +42,16 @@ function isStreamEvent(value: unknown): value is ProductStreamEvent {
  */
 export async function fetchProductsWithProgress(
   params: URLSearchParams,
-  { onProgress, signal }: FetchOptions = {},
+  { onProgress, signal, baseUrl = "", source = "web" }: FetchOptions = {},
 ): Promise<ProductApiResponse> {
   const query = new URLSearchParams(params);
   query.set("stream", "1");
 
-  const response = await fetch(`/api/products?${query.toString()}`, {
+  const response = await fetch(`${baseUrl}/api/products?${query.toString()}`, {
     headers: {
       Accept: "application/x-ndjson",
       // 검색어 수집에서 웹 UI 검색과 API 직접 호출을 구분하기 위한 표식.
-      [SEARCH_SOURCE_HEADER]: "web",
+      [SEARCH_SOURCE_HEADER]: source,
     },
     signal,
   });

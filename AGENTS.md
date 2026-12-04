@@ -66,6 +66,14 @@ interactive search in `src/app/HomeClient.tsx` and wraps it in a server componen
 `body` is a fixed 100dvh shell, so long pages scroll inside their own container rather than
 changing the global layout.
 
+### Apps in Toss mini-app
+
+`apps-in-toss/` is the Toss-app mini-app: a separate Vite + React SPA (own
+`pnpm-workspace.yaml` and lockfile, excluded from the root `tsconfig.json`) built into a
+static `.ait` bundle. It calls the deployed `/api/...` cross-origin; `src/middleware.ts`
+opens CORS only for the `*.tossmini.com` origins in `src/lib/appsInToss.ts`. Its `appName`
+must match the server default (a test checks it). Details: `docs/apps-in-toss.md`.
+
 ### CLI
 
 `cli/` is a separately published npm package (`daiso-finder-cli`) that wraps the public API.

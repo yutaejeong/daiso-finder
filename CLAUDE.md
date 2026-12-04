@@ -136,6 +136,29 @@ Scrollbars are thin and transparent-track via `scrollbar-width`/`scrollbar-color
 `::-webkit-scrollbar` fallback inside `@supports not (scrollbar-width: thin)` for old
 WebKit (declaring both makes Chrome ignore the pseudo-elements anyway).
 
+### Apps in Toss mini-app
+
+`apps-in-toss/` is the Toss-app mini-app (앱인토스): a Vite + React SPA built into a static
+`.ait` bundle with `@apps-in-toss/web-framework` 3.x. See `docs/apps-in-toss.md` for the
+console steps and how each launch-checklist item is met.
+
+- The platform forbids SSR and rendering our own domain inside the WebView, so the bundle is
+  served from `https://<appName>.apps.tossmini.com` and calls the deployed site's `/api/...`
+  cross-origin. `src/middleware.ts` opens CORS for exactly those origins
+  (`src/lib/appsInToss.ts`, `APPS_IN_TOSS_APP_NAME`, default `daiso-finder`) and only on the
+  routes the mini-app calls. Do not widen it to `*`.
+- `appName` in `apps-in-toss/apps-in-toss.config.ts` must equal the server default
+  (a test reads the config file). It is immutable once registered in the console.
+- It has its own `pnpm-workspace.yaml` and lockfile, so the root install/Vercel build never
+  installs it, and the root `tsconfig.json` excludes it. Run `pnpm install` inside it.
+- It imports pure modules from `../src` through the `@/` alias (`searchQuery`,
+  `searchParams`, `productSearchStream`, API types). Keep those free of package imports;
+  anything importing Next, Sentry or React hooks cannot be shared.
+- Searches send `x-search-source: toss`, logged as source `toss`. It sends no view beacon.
+- Checklist-driven differences from the web: pinch zoom disabled in its `index.html`, no
+  in-page logo header or back button (the Toss navigation bar provides them), no PWA
+  install/share links, external links only through `Device.openURL`.
+
 ### CLI
 
 `cli/` is a separately published npm package (`daiso-finder-cli`) that wraps the public API.

@@ -1,0 +1,10 @@
+# 이 폴더는 루트 Next.js 앱과 따로 설치·빌드하는 독립 프로젝트다.
+# 이 파일이 있어야 pnpm 이 루트 워크스페이스에 끼워 넣지 않고(루트
+# pnpm-lock.yaml 을 건드리지 않고) 이 폴더만의 잠금 파일을 만든다.
+# 그래서 Vercel 의 루트 설치·빌드는 이 폴더의 의존성을 받지 않는다.
+allowBuilds:
+  esbuild: true
+# @apps-in-toss/cli 가 끌고 오는 패키지. 설치 스크립트(postinstall)는 버전 확인뿐이라
+# 돌리지 않는다.
+ignoredBuiltDependencies:
+  - protobufjs

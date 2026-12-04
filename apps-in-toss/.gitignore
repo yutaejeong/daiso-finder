@@ -1,0 +1,5 @@
+node_modules
+dist
+# ait build 결과물(<appName>.ait). 콘솔이나 ait deploy 로 올리고 저장소에는 두지 않는다.
+*.ait
+.env.local

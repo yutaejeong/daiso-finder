@@ -1,0 +1,35 @@
+{
+  "name": "daiso-finder-apps-in-toss",
+  "version": "0.1.0",
+  "private": true,
+  "description": "앱인토스(토스 앱 미니앱)용 다이소 파인더 정적 번들. docs/apps-in-toss.md 참고.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build && ait build",
+    "build:web": "vite build",
+    "preview": "vite preview",
+    "deploy": "ait deploy"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "3.12.1",
+    "@tabler/icons-react": "^3.55.0",
+    "@tanstack/react-query": "^5.90.20",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6"
+  },
+  "devDependencies": {
+    "@apps-in-toss/devtools": "^3.12.1",
+    "@types/node": "^20.19.43",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

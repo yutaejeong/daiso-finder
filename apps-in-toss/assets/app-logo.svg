@@ -1,0 +1,11 @@
+<!--
+  앱인토스 콘솔 "앱 로고" 원본. 웹 아이콘(public/ms-icon-310x310.png)의 돋보기를
+  같은 좌표로 다시 그렸다. 콘솔 규격: 정사각형 600×600 PNG, 둥근 모서리 금지,
+  투명 배경 금지(배경색 필수). PNG 는 docs/apps-in-toss.md 의 명령으로 만든다.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 310 310">
+  <rect width="310" height="310" fill="#ED1C24"/>
+  <line x1="196" y1="196" x2="245" y2="245" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="137" cy="137" r="77.5" fill="none" stroke="#FFFFFF" stroke-width="43"/>
+  <circle cx="97" cy="135" r="10.5" fill="#FFFFFF"/>
+</svg>
