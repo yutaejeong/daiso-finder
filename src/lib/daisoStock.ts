@@ -30,9 +30,17 @@ const TOKEN_REUSE_MS = 20_000;
 
 type PreAuthHeaders = { Authorization: string; "X-DM-UID": string };
 
+/**
+ * 사전 인증이 실패하면 이 시간 동안은 다이소에 다시 묻지 않고 같은 오류로 바로
+ * 끝낸다. 다이소가 요청량 때문에 `/auth/request` 를 거부하는 동안 요청마다 다시
+ * 두드리면 차단이 더 길어진다(2026-12-08 스크래핑 사고).
+ */
+export const PRE_AUTH_FAILURE_COOLDOWN_MS = 15_000;
+
 let cachedHeaders: { headers: PreAuthHeaders; expiresAt: number } | null =
   null;
 let pendingHeaders: Promise<PreAuthHeaders> | null = null;
+let recentFailure: { error: DaisoApiError; until: number } | null = null;
 
 export function encryptPreAuthToken(token: string, iv = randomBytes(16)) {
   const cipher = createCipheriv("aes-128-cbc", PRE_AUTH_KEY, iv);
@@ -79,10 +87,30 @@ async function getPreAuthHeaders(): Promise<PreAuthHeaders> {
     return cachedHeaders.headers;
   }
 
+  if (recentFailure && recentFailure.until > Date.now()) {
+    throw recentFailure.error;
+  }
+
   pendingHeaders ??= requestPreAuthHeaders()
     .then((headers) => {
       cachedHeaders = { headers, expiresAt: Date.now() + TOKEN_REUSE_MS };
+      recentFailure = null;
       return headers;
+    })
+    .catch((error: unknown) => {
+      const failure =
+        error instanceof DaisoApiError
+          ? error
+          : new DaisoApiError(
+              "Daiso API 인증에 실패했습니다.",
+              502,
+              `GET /auth/request failed: ${error instanceof Error ? error.message : String(error)}`,
+            );
+      recentFailure = {
+        error: failure,
+        until: Date.now() + PRE_AUTH_FAILURE_COOLDOWN_MS,
+      };
+      throw failure;
     })
     .finally(() => {
       pendingHeaders = null;
@@ -94,6 +122,7 @@ async function getPreAuthHeaders(): Promise<PreAuthHeaders> {
 export function resetPreAuthCache() {
   cachedHeaders = null;
   pendingHeaders = null;
+  recentFailure = null;
 }
 
 function isAuthRejection(error: unknown) {

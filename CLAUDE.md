@@ -43,6 +43,14 @@ Daiso outage answers `upstream_error` with the upstream status instead of a 500 
 out of Sentry. Two routes were missing that branch, which is how upstream noise ended up in
 error tracking; keep new routes on the helper rather than hand-writing the `instanceof`.
 
+`src/middleware.ts` rate-limits the routes that call Daiso (`/api/products`, `/api/products/[id]`,
+`/api/branches/*`) with the in-memory counters in `src/lib/rateLimit.ts`: per IP (4× for browser
+UAs, because Korean carriers share IPs over CGNAT) and, for non-browser clients, per product id
+across all IPs (the 2026-12-08 scraper rotated AWS IPs on one product). Over the limit it answers
+429 `rate_limited` before the route runs. `API_RATE_LIMIT=off` disables it. When Daiso's pre-auth
+fails, `daisoStock.ts` stops asking for `PRE_AUTH_FAILURE_COOLDOWN_MS`. See `docs/rate-limit.md`,
+which also has the Vercel Firewall rule to cut edge requests.
+
 All error responses go through `src/lib/apiError.ts` so every failure carries
 `{ error, code, message, hint, status, documentation, detail? }`. Adding a new error code
 means updating both `API_ERROR_CODES` and the `Error` schema enum in `src/lib/openapi.ts` —

@@ -4,7 +4,35 @@ import {
   isAppsInTossCorsPath,
   isAppsInTossOrigin,
 } from "@/lib/appsInToss";
+import {
+  RateLimiter,
+  clientIp,
+  rateLimitTarget,
+  rateLimitedResponse,
+} from "@/lib/rateLimit";
 import { appendVary } from "@/lib/vary";
+
+/** 인스턴스 메모리의 카운터. src/lib/rateLimit.ts 참고. */
+const rateLimiter = new RateLimiter();
+
+/**
+ * 다이소를 부르는 API 의 요청 한도. 넘으면 라우트(=다이소 호출)까지 가지 않고
+ * 429 로 끝낸다. 긴급히 끄려면 `API_RATE_LIMIT=off`.
+ */
+function checkRateLimit(request: NextRequest): Response | null {
+  if (process.env.API_RATE_LIMIT === "off") return null;
+  if (request.method === "OPTIONS") return null;
+
+  const target = rateLimitTarget(request.nextUrl.pathname);
+  if (!target) return null;
+
+  const decision = rateLimiter.check(
+    target,
+    request.ip ?? clientIp(request.headers),
+    request.headers.get("user-agent"),
+  );
+  return decision.allowed ? null : rateLimitedResponse(decision);
+}
 
 /**
  * 앱인토스 미니앱(`*.apps.tossmini.com`)이 부르는 공개 API 에 CORS 를 연다.
@@ -13,7 +41,7 @@ import { appendVary } from "@/lib/vary";
  */
 function handleApiCors(request: NextRequest) {
   if (!isAppsInTossCorsPath(request.nextUrl.pathname)) {
-    return NextResponse.next();
+    return checkRateLimit(request) ?? NextResponse.next();
   }
 
   const origin = request.headers.get("origin");
@@ -26,6 +54,17 @@ function handleApiCors(request: NextRequest) {
       status: 204,
       headers: { ...appsInTossCorsHeaders(origin), Vary: "Origin" },
     });
+  }
+
+  // 429 에도 CORS 헤더를 붙여야 미니앱이 오류 본문과 Retry-After 를 읽는다.
+  const limited = checkRateLimit(request);
+  if (limited) {
+    if (allowed && origin) {
+      for (const [key, value] of Object.entries(appsInTossCorsHeaders(origin))) {
+        limited.headers.set(key, value);
+      }
+    }
+    return limited;
   }
 
   // 미들웨어는 CDN 캐시보다 앞에서 요청마다 돌므로 캐시된 응답(인기 목록의

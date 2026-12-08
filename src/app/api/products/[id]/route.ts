@@ -46,20 +46,18 @@ async function fetchStock(
     return stockByBranch;
   }
 
-  try {
-    const data = await selStoreStock(
-      branchCodes.map((strCd) => ({ pdNo, strCd })),
-    );
+  // 실패를 삼키면 재고를 모르는데도 200 `stock: 0`(품절)으로 답하게 된다.
+  // 다이소 오류는 그대로 올려 라우트가 `upstream_error` 로 답하게 한다.
+  const data = await selStoreStock(
+    branchCodes.map((strCd) => ({ pdNo, strCd })),
+  );
 
-    for (const item of data.data ?? []) {
-      const stock = parseInt(item.stck);
-      stockByBranch.set(item.strCd, isNaN(stock) ? 0 : stock);
-    }
-
-    return stockByBranch;
-  } catch {
-    return stockByBranch;
+  for (const item of data.data ?? []) {
+    const stock = parseInt(item.stck);
+    stockByBranch.set(item.strCd, isNaN(stock) ? 0 : stock);
   }
+
+  return stockByBranch;
 }
 
 async function fetchPlacement(
