@@ -1,6 +1,6 @@
 {
   "name": "daiso-finder-cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Command line client for Daiso Finder — find Daiso stores in Korea and check in-store product stock, price, and shelf location.",
   "keywords": [
     "daiso",

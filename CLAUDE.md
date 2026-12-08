@@ -129,6 +129,13 @@ WebKit (declaring both makes Chrome ignore the pseudo-elements anyway).
 `cli/` is a separately published npm package (`daiso-finder-cli`) that wraps the public API.
 It has no dependency on the Next.js app and is covered by `tests/cli.test.mjs`.
 
+From 1.1.0 it sends `User-Agent: daiso-finder-cli/<version> (+…)` (`USER_AGENT` in
+`cli/src/index.mjs`) instead of Node's default `node`. The Vercel firewall (dashboard-only,
+not in the repo) rate-limits per IP: UA containing `node` on `^/api/(products|branches)(/|$)`
+at 10/60s, and any UA without `Mozilla` on `/api/products/*` at 30/60s — both answer a
+plain-text 429. Keep the word `node` out of the CLI's UA (a test enforces it) and keep the
+"Rate limits" paragraph in `src/lib/openapi.ts` in step with those rules.
+
 ### Pages
 
 - `/` (home) — store selector with keyword search and geolocation-based search, infinite scroll pagination, popular/recent stores, and a one-line footer

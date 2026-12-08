@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -15,7 +16,7 @@ import {
   formatProducts,
   formatStores,
 } from "../cli/src/format.mjs";
-import { run } from "../cli/src/index.mjs";
+import { run, USER_AGENT } from "../cli/src/index.mjs";
 
 test("parses a command with positional arguments", () => {
   const parsed = parseArgs(["products", "11199", "수세미"]);
@@ -177,4 +178,55 @@ test("run rejects unknown commands and missing arguments", async () => {
   await assert.rejects(() => run(["products", "11199"]), UsageError);
   await assert.rejects(() => run(["product", "1019373"]), UsageError);
   await assert.rejects(() => run(["nearby", "37.5"]), UsageError);
+});
+
+async function withStubbedFetch(respond, fn) {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, init });
+    return respond(url, init);
+  };
+  try {
+    await fn(calls);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+test("CLI requests identify the client instead of the runtime's default User-Agent", async () => {
+  await withStubbedFetch(
+    () =>
+      new Response(JSON.stringify({ code: "11199", name: "강남역점" }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    async (calls) => {
+      await run(["store", "11199", "--json"]);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].init.headers["User-Agent"], USER_AGENT);
+    },
+  );
+
+  const { version } = JSON.parse(
+    readFileSync(new URL("../cli/package.json", import.meta.url), "utf8"),
+  );
+  assert.equal((await run(["--version"])).text, version);
+  assert.match(USER_AGENT, new RegExp(`^daiso-finder-cli/${version} `));
+  // The Vercel firewall rate-limits requests whose User-Agent contains "node"
+  // (Node's fetch default) on the product/store routes; the CLI must not match it.
+  assert.doesNotMatch(USER_AGENT, /node/i);
+});
+
+test("a firewall 429 (plain text) becomes a readable error", async () => {
+  await withStubbedFetch(
+    () =>
+      new Response("Too Many Requests", {
+        status: 429,
+        headers: { "Content-Type": "text/plain" },
+      }),
+    async () => {
+      await assert.rejects(() => run(["store", "11199"]), /HTTP 429/);
+      await assert.rejects(() => run(["store", "11199"]), /1분쯤 뒤/);
+    },
+  );
 });

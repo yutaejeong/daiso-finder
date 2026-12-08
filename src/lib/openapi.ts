@@ -66,8 +66,11 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
         "",
         "## Rate limits",
         "",
-        "No hard quota is enforced. Requests are proxied to the upstream Daiso service, so keep concurrency",
-        "modest (a few requests per second) and cache store metadata, which changes rarely.",
+        "Requests are proxied to the upstream Daiso service, so keep concurrency modest and cache store",
+        "metadata, which changes rarely. Automated clients are rate-limited per IP address: excess requests",
+        "get HTTP 429 with a plain-text body (not the JSON error shape) — wait a minute and retry. Send a",
+        "`User-Agent` that names your client (for example `my-app/1.0`); runtime defaults such as Node's",
+        "`node` get a tighter limit.",
       ].join("\n"),
       contact: {
         name: `${SITE_NAME_EN} support`,
