@@ -166,6 +166,13 @@ only serves its data. See `docs/apps-in-toss.md`.
 `cli/` is a separately published npm package (`daiso-finder-cli`) that wraps the public API.
 It has no dependency on the Next.js app and is covered by `tests/cli.test.mjs`.
 
+From 1.1.0 it sends `User-Agent: daiso-finder-cli/<version> (+…)` (`USER_AGENT` in
+`cli/src/index.mjs`), and `/api/mcp`'s self-fetch sends `daiso-finder-mcp`
+(`MCP_SELF_FETCH_USER_AGENT`), instead of Node's default `node`: a Vercel Firewall rule
+(dashboard-only, written down in `docs/rate-limit.md`) gives UAs containing `node` 10 requests
+a minute per IP. Keep the word `node` out of both (tests enforce it), and when a firewall rule
+changes, update that doc and the "Rate limits" paragraph in `src/lib/openapi.ts`.
+
 ### Pages
 
 - `/` (home) — store selector with keyword search and geolocation-based search, infinite scroll pagination, popular/recent stores, and a one-line footer

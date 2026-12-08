@@ -2,6 +2,14 @@
  * MCP 도구 정의. `/api/mcp` 와 `/.well-known/mcp/server-card.json`,
  * `/.well-known/mcp.json` 이 같은 목록을 쓰도록 한 곳에 둔다.
  */
+/**
+ * `/api/mcp` 가 자기 API 를 서버에서 다시 부를 때 보내는 User-Agent.
+ * 기본값(Node fetch 의 "node")으로 나가면 Vercel 방화벽의 `node` 전용 한도(IP 당 분당 10)에
+ * Vercel 출구 IP 단위로 걸린다. 방화벽이 UA 에 "node" 가 들어 있는지로 판별하므로 그 단어를 넣지 않는다.
+ */
+export const MCP_SELF_FETCH_USER_AGENT =
+  "daiso-finder-mcp (+https://daiso-finder.kr/developers)";
+
 export const MCP_TOOLS = [
   {
     name: "search_stores",

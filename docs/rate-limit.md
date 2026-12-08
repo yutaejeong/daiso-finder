@@ -19,8 +19,8 @@
   IP 를 공유하므로 IP 한도를 4배로 준다.
 - 카운터는 미들웨어 인스턴스 메모리에 있어 리전·인스턴스마다 따로 센다. 전역 한도가 아니라
   다이소로 가는 증폭을 끊는 1차 방어선이다.
-- `/api/mcp` 는 자기 API 를 서버에서 `fetch` 로 다시 부르므로 MCP 도구 호출도 Vercel(AWS) IP,
-  `node` UA 로 들어와 같은 한도를 받는다.
+- `/api/mcp` 는 자기 API 를 서버에서 `fetch` 로 다시 부르므로 MCP 도구 호출도 Vercel(AWS) IP 로
+  들어와 자동화 클라이언트 한도를 받는다. UA 는 `daiso-finder-mcp`(`MCP_SELF_FETCH_USER_AGENT`)다.
 - 긴급히 끄려면 Vercel 환경 변수 `API_RATE_LIMIT=off` 를 넣고 재배포한다.
 
 ## 사전 인증 차단기 (`src/lib/daisoStock.ts`)
@@ -32,13 +32,22 @@
 ## Vercel Firewall (엣지 요청 자체를 줄이기)
 
 앱 한도는 함수 실행과 다이소 호출을 막지만, 요청은 이미 엣지에 도착한 뒤라 CDN 엣지 요청 수는
-줄지 않는다. 그건 Vercel Firewall 규칙으로 막는다(대시보드 → 프로젝트 → Firewall → Configure
-→ New Rule).
+줄지 않는다. 그건 Vercel Firewall 규칙으로 막는다. 규칙은 대시보드(프로젝트 → Firewall → Rules)에만
+있고 저장소에는 없으니, 바꾸면 이 표도 같이 고친다. 2026-12-08 게시본(버전 #3):
 
-- **If** Request Path `Matches expression` `^/api/(products|branches)/` **AND**
-  User Agent `Equals` `node`
-- **Then** Rate Limit, Fixed Window 60s, 30 requests, key `IP Address`, follow-up action `Deny`
+| 규칙 | 조건 | 한도 (키: IP, Fixed Window) |
+|---|---|---|
+| Rate limit API requests from Node.js | Request Path `Matches expression` `^/api/(products\|branches)(/\|$)` **AND** User Agent `Contains` `node` | 60초에 10회 → 429 |
+| Rate limit product polling by non-browser clients | Request Path `Starts with` `/api/products/` **AND** User Agent `Does not contain` `Mozilla` | 60초에 30회 → 429 |
+
+- 방화벽 429 는 본문이 `Too Many Requests` 텍스트이고 `X-Vercel-Mitigated: deny` 가 붙는다(JSON 아님).
+- 두 번째 규칙은 이름을 붙인 스크립트(예: `daiso-personal-tool`, Cloudflare IP)까지 잡는다.
+  브라우저와 웹 UI 는 UA 에 `Mozilla` 가 있어 영향이 없다.
+- 첫 번째 규칙이 UA 에 `node` 가 들어 있는지로 판별하므로, 우리 클라이언트는 그 단어 없는 UA 를 보낸다:
+  CLI 는 1.1.0 부터 `daiso-finder-cli/<버전>`, MCP 자기 호출은 `daiso-finder-mcp`. 둘 다 테스트가 지킨다.
+  1.1.0 이전 CLI 는 아직 `node` 로 나가 분당 10회를 받는다.
+- 짧은 시간에 수백 건을 한 IP 에서 보내면(규칙 검증 포함) Vercel 시스템 규칙이 그 IP 에 Challenge 를
+  걸어 브라우저 외 요청이 한동안 403 이 된다(Firewall → Persistent Actions). 검증은 몇십 건으로 끝낸다.
 
 주의: User Agent 가 `node` 이거나 AS Number 가 Amazon(16509, 14618)인 요청을 통째로 `Deny` 하면
-자기 자신을 부르는 `/api/mcp` 와 `daiso-finder-cli`(Node `fetch`, UA `node`)도 함께 막힌다.
-Deny 대신 Rate Limit 을 쓴다.
+1.1.0 이전 `daiso-finder-cli` 사용자가 함께 막힌다. Deny 대신 Rate Limit 을 쓴다.

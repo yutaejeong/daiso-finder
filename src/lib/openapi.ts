@@ -71,6 +71,10 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
         "(higher for browsers). Automated clients may also request one product's detail at most 20 times a",
         "minute in total. Over the limit the API answers 429 `rate_limited` with `Retry-After`. Cache store",
         "metadata, which changes rarely, and read `otherBranches` instead of calling a product once per store.",
+        "",
+        "An edge firewall applies similar per-IP limits before the API runs; its 429 has a plain-text body,",
+        "not the JSON error shape, so wait a minute and retry. Send a `User-Agent` that names your client",
+        "(for example `my-app/1.0`): runtime defaults such as Node's `node` get a tighter limit.",
       ].join("\n"),
       contact: {
         name: `${SITE_NAME_EN} support`,

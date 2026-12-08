@@ -10,7 +10,12 @@ import {
   formatStores,
 } from "./format.mjs";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
+
+// 런타임 기본값(Node 의 fetch 는 "node")으로 나가지 않도록 클라이언트를 밝힌다.
+// Vercel 방화벽이 정체를 밝히지 않은 "node" 요청에 더 낮은 한도를 거는데,
+// 그 규칙이 UA 에 "node" 가 들어 있는지로 판별하므로 이 값에 그 단어를 넣지 않는다.
+export const USER_AGENT = `daiso-finder-cli/${VERSION} (+https://daiso-finder.kr/developers)`;
 
 const HELP = `daiso-finder — Daiso Finder CLI
 
@@ -45,12 +50,27 @@ Docs  https://daiso-finder.kr/developers
 async function requestJson(url) {
   let response;
   try {
-    response = await fetch(url, { headers: { Accept: "application/json" } });
+    response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+    });
   } catch (error) {
     throw new Error(`${url.origin} 에 연결하지 못했습니다: ${error.message}`);
   }
 
   const text = await response.text();
+
+  // 429 는 앱 한도(JSON rate_limited + Retry-After)일 수도, 방화벽(text/plain)일 수도 있다.
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const wait =
+      Number.isFinite(retryAfter) && retryAfter > 0
+        ? `${retryAfter}초 뒤에`
+        : "1분쯤 뒤에";
+    throw new Error(
+      `요청이 너무 많아 잠시 제한되었습니다 (HTTP 429). ${wait} 다시 시도하세요.`,
+    );
+  }
+
   let body = null;
   try {
     body = text ? JSON.parse(text) : null;
