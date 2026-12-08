@@ -2,7 +2,7 @@
 
 > Daiso Finder (다이소 파인더, https://www.daiso-finder.kr) answers one question well:
 > **"Is this item in stock at a specific Daiso store in South Korea right now, and where is it shelved?"**
-> Free, no API key, no sign-up, no rate-limit registration.
+> Free, no API key, no sign-up, no registration (requests are rate limited per IP).
 
 ## When to use this
 
@@ -83,7 +83,8 @@ Every failure is JSON, never HTML:
 
 Branch on `code`, show `error` to Korean-speaking users, and follow `hint` to
 repair the request. Codes: `missing_parameter`, `invalid_parameter`, `not_found`,
-`route_not_found`, `method_not_allowed`, `upstream_error`, `internal_error`.
+`route_not_found`, `method_not_allowed`, `upstream_error`, `internal_error`,
+`rate_limited` (HTTP 429; wait for `Retry-After` seconds).
 
 ## Trying it without live traffic
 
@@ -93,7 +94,10 @@ upstream Daiso service. Store codes `11199`, `10528`, `10962`; product ids `1019
 
 ## Etiquette
 
-- No quota is enforced. Keep automated traffic to a few requests per second.
+- Live endpoints are rate limited per client IP (30/min for product endpoints, 60/min for
+  store endpoints) and to 20/min per product for automated clients. Over the limit you get
+  429 `rate_limited` with `Retry-After`. Read `otherBranches` from one product detail call
+  instead of calling it once per store.
 - Cache store metadata; it changes rarely. Do not cache stock counts.
 - Content negotiation: send `Accept: text/markdown` to any HTML page for a Markdown
   representation of the same URL.

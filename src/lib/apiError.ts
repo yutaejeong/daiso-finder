@@ -14,6 +14,7 @@ export const API_ERROR_CODES = [
   "method_not_allowed",
   "upstream_error",
   "internal_error",
+  "rate_limited",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
