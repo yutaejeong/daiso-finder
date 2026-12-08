@@ -43,6 +43,14 @@ Daiso outage answers `upstream_error` with the upstream status instead of a 500 
 out of Sentry. Two routes were missing that branch, which is how upstream noise ended up in
 error tracking; keep new routes on the helper rather than hand-writing the `instanceof`.
 
+`src/middleware.ts` rate-limits the routes that call Daiso (`/api/products`, `/api/products/[id]`,
+`/api/branches/*`) with the in-memory counters in `src/lib/rateLimit.ts`: per IP (4× for browser
+UAs, because Korean carriers share IPs over CGNAT) and, for non-browser clients, per product id
+across all IPs (the 2026-12-08 scraper rotated AWS IPs on one product). Over the limit it answers
+429 `rate_limited` before the route runs. `API_RATE_LIMIT=off` disables it. When Daiso's pre-auth
+fails, `daisoStock.ts` stops asking for `PRE_AUTH_FAILURE_COOLDOWN_MS`. See `docs/rate-limit.md`,
+which also has the Vercel Firewall rule to cut edge requests.
+
 All error responses go through `src/lib/apiError.ts` so every failure carries
 `{ error, code, message, hint, status, documentation, detail? }`. Adding a new error code
 means updating both `API_ERROR_CODES` and the `Error` schema enum in `src/lib/openapi.ts` —
@@ -72,7 +80,19 @@ a test asserts they stay in sync.
   header has it anyone can submit the domain to the preload list.
 - Static agent files live in `public/`: `llms.txt`, `agent-instructions.md`, `auth.md`,
   `.well-known/agent-skills/*/SKILL.md`. Changing a SKILL.md means updating its sha256
-  digest in `src/app/.well-known/agent-skills/index.json/route.ts` (a test enforces this).
+  digest in `src/lib/agentSkills.ts` (`AGENT_SKILLS`, shared by the skills index and the
+  ARD manifest; a test enforces this).
+- `src/lib/ardManifest.ts` builds the Agentic Resource Discovery manifest (ARD v0.91,
+  https://agenticresourcediscovery.org/spec/) served at `/.well-known/ard.json` and, for old
+  clients, the predecessor path `/.well-known/ai-catalog.json` (same handler). Lighthouse's
+  `ard-schema` audit validates it; it finds it through robots.txt `Agentmap:` and the
+  `rel="ard"` `Link` header in `next.config.js`, falling back to the well-known paths, and
+  scores a manifest found only at `ai-catalog.json` 0.9. Entries are built from `MCP_TOOLS`,
+  the OpenAPI operationIds and `AGENT_SKILLS`. To keep the score at 1, every entry needs 2-5
+  `representativeQueries` and a `type` that is a standard ARD media type or `application/*`
+  — that is why `llms.txt` (`text/plain`) is not an entry. Identifiers are
+  `urn:air:<host>:<name>:<kind>` with the port stripped. `tests/ardManifest.test.mjs` ports
+  the spec's conformance checks.
 
 ### Pages that must stay server-rendered
 
@@ -124,17 +144,34 @@ Scrollbars are thin and transparent-track via `scrollbar-width`/`scrollbar-color
 `::-webkit-scrollbar` fallback inside `@supports not (scrollbar-width: thin)` for old
 WebKit (declaring both makes Chrome ignore the pseudo-elements anyway).
 
+### Apps in Toss mini-app
+
+The Toss-app mini-app (앱인토스) lives in a separate repository,
+[`daiso-finder-apps-in-toss`](https://github.com/yutaejeong/daiso-finder-apps-in-toss)
+(Vite + React SPA on the Toss Design System, shipped as a static `.ait` bundle). This repo
+only serves its data. See `docs/apps-in-toss.md`.
+
+- The bundle is served from `https://<appName>.apps.tossmini.com` and calls the deployed
+  site's `/api/...` cross-origin. `src/middleware.ts` opens CORS for exactly those origins
+  (`src/lib/appsInToss.ts`, `APPS_IN_TOSS_APP_NAME`, default `daiso-finder`) and only on the
+  routes the mini-app calls (`CORS_PATHS` + the middleware `matcher`). Do not widen it to `*`.
+- `DEFAULT_APPS_IN_TOSS_APP_NAME` must equal `appName` in the mini-app repo's
+  `apps-in-toss.config.ts`. It is immutable once registered in the console.
+- The mini-app keeps copies of the API response types and search helpers in its
+  `src/shared/`. Changing a response shape or the relaxed-search headers means updating it there.
+- Its searches send `x-search-source: toss`, logged as source `toss`. It sends no view beacon.
+
 ### CLI
 
 `cli/` is a separately published npm package (`daiso-finder-cli`) that wraps the public API.
 It has no dependency on the Next.js app and is covered by `tests/cli.test.mjs`.
 
 From 1.1.0 it sends `User-Agent: daiso-finder-cli/<version> (+…)` (`USER_AGENT` in
-`cli/src/index.mjs`) instead of Node's default `node`. The Vercel firewall (dashboard-only,
-not in the repo) rate-limits per IP: UA containing `node` on `^/api/(products|branches)(/|$)`
-at 10/60s, and any UA without `Mozilla` on `/api/products/*` at 30/60s — both answer a
-plain-text 429. Keep the word `node` out of the CLI's UA (a test enforces it) and keep the
-"Rate limits" paragraph in `src/lib/openapi.ts` in step with those rules.
+`cli/src/index.mjs`), and `/api/mcp`'s self-fetch sends `daiso-finder-mcp`
+(`MCP_SELF_FETCH_USER_AGENT`), instead of Node's default `node`: a Vercel Firewall rule
+(dashboard-only, written down in `docs/rate-limit.md`) gives UAs containing `node` 10 requests
+a minute per IP. Keep the word `node` out of both (tests enforce it), and when a firewall rule
+changes, update that doc and the "Rate limits" paragraph in `src/lib/openapi.ts`.
 
 ### Pages
 

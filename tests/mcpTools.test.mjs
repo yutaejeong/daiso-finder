@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MCP_TOOLS } from "@/lib/mcpTools";
+import { MCP_SELF_FETCH_USER_AGENT, MCP_TOOLS } from "@/lib/mcpTools";
 
 test("tool names are unique and snake_case", () => {
   const names = MCP_TOOLS.map((tool) => tool.name);
@@ -55,4 +55,11 @@ test("covers the store lookup and product lookup workflow", () => {
   ]) {
     assert.ok(names.includes(expected), `missing tool ${expected}`);
   }
+});
+
+test("the MCP route's self-fetch User-Agent stays out of the firewall's node rule", () => {
+  // The Vercel firewall gives UAs containing "node" (Node's fetch default) a tighter
+  // per-IP limit; MCP tool calls all leave from shared Vercel egress IPs.
+  assert.doesNotMatch(MCP_SELF_FETCH_USER_AGENT, /node/i);
+  assert.match(MCP_SELF_FETCH_USER_AGENT, /^daiso-finder-mcp/);
 });

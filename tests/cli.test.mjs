@@ -230,3 +230,16 @@ test("a firewall 429 (plain text) becomes a readable error", async () => {
     },
   );
 });
+
+test("the app's JSON 429 passes its Retry-After on to the user", async () => {
+  await withStubbedFetch(
+    () =>
+      new Response(JSON.stringify({ error: "rate_limited", code: "rate_limited" }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", "Retry-After": "17" },
+      }),
+    async () => {
+      await assert.rejects(() => run(["store", "11199"]), /17초 뒤에/);
+    },
+  );
+});

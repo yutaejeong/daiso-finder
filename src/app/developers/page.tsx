@@ -110,6 +110,7 @@ const resources = [
     href: "/.well-known/agent-skills/index.json",
     label: "에이전트 스킬 인덱스",
   },
+  { href: "/.well-known/ard.json", label: "ARD 매니페스트 (ard.json)" },
   { href: "/api/sandbox", label: "샌드박스 API 루트" },
   { href: "/auth.md", label: "인증 정책 (auth.md)" },
 ];
@@ -155,9 +156,13 @@ curl "${base}/api/products/1019373?branchCode=11199"`}</code>
             온보딩 절차 없이 첫 요청이 곧 시작입니다.
           </li>
           <li>
-            <strong>사용량</strong> — 고정 한도는 없지만 요청이 외부 다이소
-            서비스로 전달되므로 초당 수 건 수준으로 여유 있게 호출하고, 자주
-            바뀌지 않는 매장 정보는 캐시해 주세요.
+            <strong>사용량</strong> — 요청이 외부 다이소 서비스로 전달되므로
+            IP 마다 분당 상품 API 30회, 매장 API 60회까지 받습니다(브라우저는 더
+            넉넉함). 자동화 클라이언트는 상품 하나의 상세를 모두 합쳐 분당 20회까지
+            조회할 수 있습니다. 넘으면 <code>429 rate_limited</code> 와{" "}
+            <code>Retry-After</code> 가 돌아옵니다. 자주 바뀌지 않는 매장 정보는
+            캐시하고, 여러 매장 재고는 매장마다 부르지 말고 <code>otherBranches</code>{" "}
+            를 읽어 주세요.
           </li>
           <li>
             <strong>CORS</strong> — 발견 문서와 샌드박스 응답은{" "}
@@ -224,7 +229,8 @@ curl "${base}/api/sandbox/products?branchCode=11199&keyword=수세미"`}</code>
           <code>code</code> 값은 <code>missing_parameter</code>,{" "}
           <code>invalid_parameter</code>, <code>not_found</code>,{" "}
           <code>route_not_found</code>, <code>method_not_allowed</code>,{" "}
-          <code>upstream_error</code>, <code>internal_error</code> 중
+          <code>upstream_error</code>, <code>internal_error</code>,{" "}
+          <code>rate_limited</code> 중
           하나입니다.
         </p>
       </section>

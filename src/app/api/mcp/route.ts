@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { methodNotAllowed } from "@/lib/apiError";
-import { MCP_TOOLS as TOOLS } from "@/lib/mcpTools";
+import {
+  MCP_SELF_FETCH_USER_AGENT,
+  MCP_TOOLS as TOOLS,
+} from "@/lib/mcpTools";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +48,9 @@ function clampPageSize(value: unknown) {
 async function fetchJson(url: URL) {
   let res: Response;
   try {
-    res = await fetch(url);
+    res = await fetch(url, {
+      headers: { "User-Agent": MCP_SELF_FETCH_USER_AGENT },
+    });
   } catch (error) {
     throw new ToolExecutionError(
       `Failed to reach the Daiso Finder API: ${error instanceof Error ? error.message : String(error)}`,

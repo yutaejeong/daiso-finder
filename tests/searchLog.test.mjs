@@ -144,6 +144,17 @@ test("only the web UI header counts as a web search", () => {
   assert.equal(searchLogSource(headers()), "api");
 });
 
+test("the Apps in Toss mini-app header counts as a toss search", () => {
+  assert.equal(
+    searchLogSource(headers({ [SEARCH_SOURCE_HEADER]: "toss" })),
+    "toss",
+  );
+  assert.equal(
+    searchLogSource(headers({ [SEARCH_SOURCE_HEADER]: " Toss " })),
+    "toss",
+  );
+});
+
 test("collection stays off until the webhook URL is configured", async () => {
   const originalFetch = globalThis.fetch;
   let called = false;

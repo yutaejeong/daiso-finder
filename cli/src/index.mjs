@@ -59,10 +59,15 @@ async function requestJson(url) {
 
   const text = await response.text();
 
-  // 방화벽이 직접 돌려보내는 429 는 JSON 이 아닌 text/plain 이다.
+  // 429 는 앱 한도(JSON rate_limited + Retry-After)일 수도, 방화벽(text/plain)일 수도 있다.
   if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const wait =
+      Number.isFinite(retryAfter) && retryAfter > 0
+        ? `${retryAfter}초 뒤에`
+        : "1분쯤 뒤에";
     throw new Error(
-      "요청이 너무 많아 잠시 제한되었습니다 (HTTP 429). 1분쯤 뒤에 다시 시도하세요.",
+      `요청이 너무 많아 잠시 제한되었습니다 (HTTP 429). ${wait} 다시 시도하세요.`,
     );
   }
 

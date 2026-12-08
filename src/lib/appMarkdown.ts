@@ -101,6 +101,7 @@ const APP_MARKDOWN = `# Daiso Finder (다이소 파인더)
 - MCP 서버: \`/api/mcp\` (Streamable HTTP, JSON-RPC POST, GET 메타데이터)
 - MCP 매니페스트: \`/.well-known/mcp.json\`
 - 에이전트 스킬: \`/.well-known/agent-skills/index.json\`
+- ARD 매니페스트: \`/.well-known/ard.json\`
 - llms.txt: \`/llms.txt\`
 - CLI: \`npx daiso-finder-cli stores 강남\`
 - WebMCP: 브라우저에서 \`document.modelContext\`가 제공되면 매장/상품 검색 도구를 등록합니다.
@@ -249,7 +250,7 @@ curl "${BASE}/api/products/1019373?branchCode=11199"
 
 - 인증, API 키, 토큰, OAuth가 필요하지 않습니다.
 - 요금제와 유료 등급이 없습니다.
-- 고정 한도는 없지만 자동화 요청은 초당 수 건 수준으로 유지하세요.
+- IP 당 분당 상품 API 30회, 매장 API 60회까지 받습니다. 자동화 클라이언트는 상품 하나의 상세를 모두 합쳐 분당 20회까지 조회할 수 있고, 넘으면 429 \`rate_limited\` 와 \`Retry-After\` 가 돌아옵니다.
 - 매장 정보는 캐시할 수 있지만 재고 수량은 오래 캐시하지 마세요.
 
 ## REST 엔드포인트
@@ -295,6 +296,7 @@ npx ${CLI_PACKAGE_NAME} product 1019373 11199 --sandbox
 - MCP 매니페스트: \`/.well-known/mcp.json\`
 - API 카탈로그: \`/.well-known/api-catalog\`
 - 에이전트 스킬: \`/.well-known/agent-skills/index.json\`
+- ARD 매니페스트: \`/.well-known/ard.json\`
 
 지원: ${CONTACT_EMAIL} 또는 ${SOURCE_REPOSITORY}/issues
 `,

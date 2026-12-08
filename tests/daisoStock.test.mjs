@@ -118,3 +118,36 @@ test("a failed token request surfaces as an upstream Daiso error", async () => {
     status: 503,
   });
 });
+
+test("after a failed token request Daiso is left alone for the cooldown", async () => {
+  let authCalls = 0;
+  globalThis.fetch = async () => {
+    authCalls += 1;
+    return new Response("blocked", { status: 429 });
+  };
+
+  for (let i = 0; i < 5; i++) {
+    await assert.rejects(selStoreStock([{ pdNo: "1", strCd: "10700" }]), {
+      name: "DaisoApiError",
+      status: 429,
+    });
+  }
+  assert.equal(authCalls, 1);
+});
+
+test("a network failure on the token request also opens the cooldown", async () => {
+  let authCalls = 0;
+  globalThis.fetch = async () => {
+    authCalls += 1;
+    throw new TypeError("fetch failed");
+  };
+
+  await assert.rejects(selStoreStock([{ pdNo: "1", strCd: "10700" }]), {
+    name: "DaisoApiError",
+    status: 502,
+  });
+  await assert.rejects(selStoreDisplay({ pdNo: "1", strCd: "10700" }), {
+    name: "DaisoApiError",
+  });
+  assert.equal(authCalls, 1);
+});

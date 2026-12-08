@@ -66,11 +66,15 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
         "",
         "## Rate limits",
         "",
-        "Requests are proxied to the upstream Daiso service, so keep concurrency modest and cache store",
-        "metadata, which changes rarely. Automated clients are rate-limited per IP address: excess requests",
-        "get HTTP 429 with a plain-text body (not the JSON error shape) — wait a minute and retry. Send a",
-        "`User-Agent` that names your client (for example `my-app/1.0`); runtime defaults such as Node's",
-        "`node` get a tighter limit.",
+        "Requests are proxied to the upstream Daiso service, so the live endpoints are rate limited per",
+        "client IP: 30 requests per minute for `/api/products` and `/api/products/{id}`, 60 for `/api/branches/*`",
+        "(higher for browsers). Automated clients may also request one product's detail at most 20 times a",
+        "minute in total. Over the limit the API answers 429 `rate_limited` with `Retry-After`. Cache store",
+        "metadata, which changes rarely, and read `otherBranches` instead of calling a product once per store.",
+        "",
+        "An edge firewall applies similar per-IP limits before the API runs; its 429 has a plain-text body,",
+        "not the JSON error shape, so wait a minute and retry. Send a `User-Agent` that names your client",
+        "(for example `my-app/1.0`): runtime defaults such as Node's `node` get a tighter limit.",
       ].join("\n"),
       contact: {
         name: `${SITE_NAME_EN} support`,
@@ -205,6 +209,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               },
             },
             "400": { $ref: "#/components/responses/BadRequest" },
+            "429": { $ref: "#/components/responses/TooManyRequests" },
             "502": { $ref: "#/components/responses/UpstreamError" },
           },
         },
@@ -235,6 +240,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               },
             },
             "404": { $ref: "#/components/responses/NotFound" },
+            "429": { $ref: "#/components/responses/TooManyRequests" },
             "502": { $ref: "#/components/responses/UpstreamError" },
           },
         },
@@ -296,6 +302,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               },
             },
             "400": { $ref: "#/components/responses/BadRequest" },
+            "429": { $ref: "#/components/responses/TooManyRequests" },
             "500": { $ref: "#/components/responses/InternalError" },
           },
         },
@@ -333,6 +340,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               },
             },
             "400": { $ref: "#/components/responses/BadRequest" },
+            "429": { $ref: "#/components/responses/TooManyRequests" },
             "500": { $ref: "#/components/responses/InternalError" },
           },
         },
@@ -959,6 +967,21 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
         UpstreamError: {
           description:
             "The upstream Daiso service failed or rejected the request.",
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/Error" },
+            },
+          },
+        },
+        TooManyRequests: {
+          description:
+            "Rate limit exceeded (`rate_limited`). Wait for the number of seconds in `Retry-After` before retrying.",
+          headers: {
+            "Retry-After": {
+              description: "Seconds until the client may retry.",
+              schema: { type: "integer", minimum: 1 },
+            },
+          },
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/Error" },

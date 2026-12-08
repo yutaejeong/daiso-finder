@@ -333,6 +333,8 @@ test("discovery documents are reachable", options, async () => {
     "/.well-known/mcp/server-card.json",
     "/.well-known/api-catalog",
     "/.well-known/agent-skills/index.json",
+    "/.well-known/ard.json",
+    "/.well-known/ai-catalog.json",
     "/.well-known/oauth-protected-resource",
     "/.well-known/oauth-authorization-server",
   ];
@@ -373,6 +375,7 @@ test(
     assert.match(robots, /^Allow: \/api\/sandbox$/m);
     assert.match(robots, /^Disallow: \/api\/$/m);
     assert.match(robots, /^Sitemap: https?:\/\/.+\/sitemap\.xml$/m);
+    assert.match(robots, /^Agentmap: https?:\/\/.+\/\.well-known\/ard\.json$/m);
   },
 );
 

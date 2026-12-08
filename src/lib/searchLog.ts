@@ -8,6 +8,8 @@
  * 웹훅 주소가 없으면 시트 쪽은 조용히 아무것도 하지 않는다.
  */
 
+import { APPS_IN_TOSS_SEARCH_SOURCE } from "@/lib/appsInToss";
+
 /**
  * `branch`·`product` 는 검색, `branch_view`·`product_view` 는 상세 화면 조회.
  * 조회 행은 나중에 인기 매장·인기 상품을 뽑는 데 쓴다.
@@ -27,10 +29,11 @@ export type ViewLogType = Extract<
 >;
 
 /**
- * 웹 UI 에서 들어온 검색인지, API·MCP·CLI 로 직접 들어온 호출인지.
- * 웹 UI 는 `x-search-source: web` 헤더를 붙여 스스로를 밝힌다.
+ * 웹 UI 에서 들어온 검색인지, 앱인토스 미니앱(토스 앱)에서 들어온 검색인지,
+ * API·MCP·CLI 로 직접 들어온 호출인지. 웹 UI 는 `x-search-source: web`,
+ * 미니앱은 `x-search-source: toss` 헤더를 붙여 스스로를 밝힌다.
  */
-export type SearchLogSource = "web" | "api";
+export type SearchLogSource = "web" | "toss" | "api";
 
 export type SearchLogStatus = "ok" | "error";
 
@@ -87,12 +90,14 @@ interface HeaderLike {
 }
 
 /**
- * 요청이 웹 UI 에서 왔는지 판별한다. 헤더가 없으면 API 직접 호출로 본다.
+ * 요청이 웹 UI·앱인토스 미니앱에서 왔는지 판별한다. 헤더가 없으면 API 직접
+ * 호출로 본다.
  */
 export function searchLogSource(headers: HeaderLike): SearchLogSource {
-  return headers.get(SEARCH_SOURCE_HEADER)?.trim().toLowerCase() === "web"
-    ? "web"
-    : "api";
+  const value = headers.get(SEARCH_SOURCE_HEADER)?.trim().toLowerCase();
+  if (value === "web") return "web";
+  if (value === APPS_IN_TOSS_SEARCH_SOURCE) return "toss";
+  return "api";
 }
 
 /**
