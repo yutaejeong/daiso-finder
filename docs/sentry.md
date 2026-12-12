@@ -104,6 +104,13 @@ API 라우트는 오류를 전부 잡아서 JSON 으로 바꾸기 때문에 자�
 `Maximum call stack size exceeded` 가 이슈 여섯 개로 갈라져 쌓였었다. 스택이 없는
 오류(`Failed to fetch` 등)는 이 필터에 걸리지 않고 그대로 올라온다.
 
+프레임이 전부 `<anonymous>` 인 오류도 `allowUrls` 를 빠져나간다. Sentry 가 거를 주소를
+찾을 때 `<anonymous>` 프레임을 건너뛰고, 주소가 없으면 통과시키기 때문이다. 안드로이드
+앱의 인앱 브라우저가 `evaluateJavascript()` 로 흘려 넣은 스크립트가 페이지에 없는 함수를
+부르면 이렇게 난다(DAISO-FINDER-T: `ReferenceError: unSelectAll is not defined`,
+`<anonymous>:1:1`). 공통 `beforeSend` 가 `isInjectedScriptEvent()` 로 버린다. 우리 번들
+프레임이 하나라도 섞인 오류와 스택이 아예 없는 오류는 그대로 올라온다.
+
 다만 오류 바운더리(`error.tsx`, `global-error.tsx`)까지 올라온 회선 단절 오류
 (`TypeError: network error`, `Failed to fetch`, `Load failed` 등)는 `isClientNetworkError()`
 로 걸러 올리지 않는다. 이동 중에 받던 RSC 응답이 모바일 회선과 함께 끊기면 이

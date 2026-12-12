@@ -71,6 +71,30 @@ const IGNORED_ERRORS = [
  */
 export const CLIENT_ALLOW_URLS: RegExp[] = [/\/_next\//];
 
+/** 파일 없이 문자열로 평가된 스크립트에 V8·WebKit 이 붙이는 파일명. */
+const ANONYMOUS_SCRIPT_FILENAME = "<anonymous>";
+
+/**
+ * 스택의 모든 프레임이 `<anonymous>` 인 오류인지. 안드로이드 앱의 인앱 브라우저
+ * (WebView)가 `evaluateJavascript()` 로 페이지에 문자열을 흘려 넣고, 그 안에서 페이지에
+ * 없는 함수를 부르면 이런 오류가 난다(DAISO-FINDER-T: `unSelectAll is not defined`,
+ * 프레임 `<anonymous>:1:1` 하나뿐).
+ *
+ * `allowUrls` 로는 걸러지지 않는다. Sentry 는 거를 주소를 찾을 때 `<anonymous>`
+ * 프레임을 건너뛰고, 주소를 못 찾으면 이벤트를 통과시킨다. 우리 코드는 전부
+ * `/_next/` 청크라서 프레임이 하나라도 있으면 실제 파일명이 붙는다. 스택이 아예 없는
+ * 오류는 판단할 근거가 없으므로 그대로 둔다.
+ */
+export function isInjectedScriptEvent(event: ErrorEvent): boolean {
+  return (event.exception?.values ?? []).some((value) => {
+    const frames = value.stacktrace?.frames ?? [];
+    return (
+      frames.length > 0 &&
+      frames.every((frame) => frame.filename === ANONYMOUS_SCRIPT_FILENAME)
+    );
+  });
+}
+
 /**
  * 상류 다이소 API 가 실패해서 난 오류인지. API 라우트는 이미 `upstreamError()`
  * 로 돌려주고 올리지 않지만, 서버 컴포넌트(`/branch/[code]` 등)에서 밖으로
@@ -342,7 +366,9 @@ export function baseSentryOptions(): SentryInitOptions {
     sendDefaultPii: false,
     ignoreErrors: [...IGNORED_ERRORS],
     beforeSend: (event, hint) =>
-      isUpstreamErrorEvent(event, hint) ? null : scrubEvent(event),
+      isUpstreamErrorEvent(event, hint) || isInjectedScriptEvent(event)
+        ? null
+        : scrubEvent(event),
     beforeSendTransaction: (event) => scrubTransaction(event),
     beforeSendSpan: (span) => scrubSpan(span),
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
