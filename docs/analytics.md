@@ -202,6 +202,29 @@ GA 로 본 11/13~11/29 상품 검색 0건 2,529건 중 22% 는 4로 시작하는
 - 효과는 `empty_reason = no_stock_data` 인 `search_result` 뒤에 `franchise_nearby_click`
   → 직영점 `product_found` 로 이어지는지로 본다.
 
+#### 직영점 0건에도 가까운 직영점 (2026-12-13)
+
+`docs/reports/ga-insight-2026-12-13.html` 에서 상품 검색 0건률이 여전히 42% 였고,
+손난로(0건 75%)·충전기(62%)·넥타이(78%) 같은 겨울 수요 상품은 직영점에서도 자주
+비었다. 같은 주 `franchise_nearby_click` 은 하루 8.4 → 16.6회로 늘었다. 그래서 직영점의
+0건에도 같은 카드를 띄운다(`EmptyResultNearbyStores`, 이유는 `emptyNearbyReason()`).
+
+- 띄우는 조건: 가맹·입점 매장이면 늘(`no_stock_data`). 직영점은 `scanned_count > 0`
+  (`not_in_store` — 상품은 있는데 이 매장 재고가 없다)이거나, 상세를 보고 돌아와 훑은
+  수를 모를 때(`unknown`). 훑은 상품이 0개면(`no_match`) 다른 매장도 0건이라 띄우지
+  않고 "검색 결과가 없습니다" 그대로다.
+- 근처 매장은 가맹점과 똑같이 좌표 검색(`/api/branches/search?curLttd=&curLitd=`)으로만
+  찾는다. 키워드 검색은 검색어 로그 시트에 사람이 친 검색처럼 남는다.
+- 직영점에서 누르면 `empty_nearby_click`(`branch_code`, `to_branch_code`, `keyword`,
+  `result_position`, `result_count`, `empty_reason` = `not_in_store` | `unknown`).
+  기본 7개를 더해 13개. 가맹점은 추세가 끊기지 않게 `franchise_nearby_click` 그대로다.
+- `scanned_count` 는 이제 첫 페이지 시도들 중 가장 큰 값이다. 원래 검색어가 0건이라
+  서버가 대문자로 다시 찾으면 훑은 수를 0부터 다시 세기 때문이다.
+- 효과는 `empty_reason = not_in_store` 인 `search_result` 뒤에 `empty_nearby_click`
+  → 옮겨 간 직영점의 `product_found` 로 이어지는지로 본다. 이벤트 수는 등록 없이
+  보이지만, 어느 매장으로 옮겨 갔는지(`to_branch_code`)나 `empty_reason` 으로 나눠 보려면
+  아래 5장처럼 맞춤 측정기준으로 등록해야 한다(가맹점 이벤트도 아직 미등록).
+
 #### 매장 검색어 자동 완화
 
 점포명은 `부산양정점` 처럼 붙어 있고 `다이소` 가 없어서 말하듯 쓴 검색어가 0건이

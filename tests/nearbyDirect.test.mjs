@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  emptyNearbyReason,
   formatDistance,
   haversineKm,
   nearbySearchParams,
@@ -56,4 +57,34 @@ test("stores without coordinates never get a location search", () => {
 test("distances read naturally", () => {
   assert.equal(formatDistance(0.42), "420m");
   assert.equal(formatDistance(3.456), "3.5km");
+});
+
+test("franchise stores always get nearby direct stores", () => {
+  assert.equal(
+    emptyNearbyReason({ directlyOperated: false, scanned: 0 }),
+    "no_stock_data",
+  );
+  assert.equal(emptyNearbyReason({ directlyOperated: false }), "no_stock_data");
+});
+
+test("direct stores get nearby stores when the product exists but is out of stock here", () => {
+  // 손난로처럼 다이소몰에 상품은 있는데 이 매장 재고가 0인 경우
+  assert.equal(
+    emptyNearbyReason({ directlyOperated: true, scanned: 24 }),
+    "not_in_store",
+  );
+  // 이 필드가 없던 시절의 매장 캐시는 직영점처럼 다룬다.
+  assert.equal(
+    emptyNearbyReason({ directlyOperated: undefined, scanned: 3 }),
+    "not_in_store",
+  );
+});
+
+test("no nearby stores when the keyword matches nothing anywhere", () => {
+  // 훑은 상품이 0개면 다른 매장에서 찾아도 0건이다.
+  assert.equal(emptyNearbyReason({ directlyOperated: true, scanned: 0 }), null);
+});
+
+test("a restored result without a scan count still offers nearby stores", () => {
+  assert.equal(emptyNearbyReason({ directlyOperated: true }), "unknown");
 });
