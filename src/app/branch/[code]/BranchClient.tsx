@@ -9,10 +9,8 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { SiteLogo } from "@/components/SiteLogo";
 import { BranchLocationDialog } from "@/components/BranchLocationDialog";
-import {
-  FranchiseEmptyResult,
-  FranchiseStoreHint,
-} from "@/components/FranchiseStoreNotice";
+import { EmptyResultNearbyStores } from "@/components/EmptyResultNearbyStores";
+import { FranchiseStoreHint } from "@/components/FranchiseStoreNotice";
 import { PopularProducts } from "@/components/PopularProducts";
 import { Search } from "@/components/Search";
 import { usePopularProducts } from "@/hooks/usePopular";
@@ -26,6 +24,7 @@ import {
   trackSearchError,
   trackSearchResult,
 } from "@/lib/journey";
+import { emptyNearbyReason } from "@/lib/nearbyDirect";
 import { fetchProductsWithProgress } from "@/lib/productSearchStream";
 import { PRODUCT_SEARCH_CACHE } from "@/lib/queryCache";
 import { parseSearchKeyword, searchKeywordToParams } from "@/lib/searchParams";
@@ -71,7 +70,11 @@ export function BranchClient({ code, initialBranch }: Props) {
   const keyword = useMemo(() => parseSearchKeyword(params), [params]);
   const [progress, setProgress] = useState<ProductSearchProgress | null>(null);
   // 첫 페이지를 채우느라 훑어본 상품 수. 0건 결과의 원인을 가르는 데 쓴다.
+  // GA 용(ref)은 보낸 뒤 비우고, 화면용(state)은 어느 검색의 값인지 함께 둔다.
   const scannedRef = useRef<number | undefined>(undefined);
+  const [scan, setScan] = useState<{ key: string; scanned: number } | null>(
+    null,
+  );
   const { addRecentBranch } = useRecentBranches();
   const router = useRouter();
 
@@ -137,6 +140,7 @@ export function BranchClient({ code, initialBranch }: Props) {
     queryKey: ["products", code, keyword],
     queryFn: async ({ pageParam, signal }) => {
       const page = pageParam.page;
+      const searchKey = `${code}:${keyword}`;
       const params = new URLSearchParams({
         keyword: pageParam.keyword ?? keyword,
         currentPage: page.toString(),
@@ -160,7 +164,21 @@ export function BranchClient({ code, initialBranch }: Props) {
         return await fetchProductsWithProgress(params, {
           signal,
           onProgress: (next) => {
-            if (page === 1) scannedRef.current = next.scanned;
+            if (page === 1) {
+              // 원래 검색어가 0건이면 서버가 대문자로 다시 찾으며 훑은 수를 0부터
+              // 다시 센다. 둘 중 하나라도 상품을 훑었으면 "그런 상품 없음" 이 아니다.
+              scannedRef.current = Math.max(
+                scannedRef.current ?? 0,
+                next.scanned,
+              );
+              setScan((prev) => ({
+                key: searchKey,
+                scanned:
+                  prev?.key === searchKey
+                    ? Math.max(prev.scanned, next.scanned)
+                    : next.scanned,
+              }));
+            }
             setProgress(next);
           },
         });
@@ -211,13 +229,22 @@ export function BranchClient({ code, initialBranch }: Props) {
   // 가맹·입점 매장은 재고를 거의 공개하지 않는다. 이 필드가 없던 시절의 캐시
   // (undefined)는 직영점처럼 다룬다.
   const isFranchise = branch?.directlyOperated === false;
-  const showFranchiseEmpty =
-    isFranchise &&
+  const isEmptyResult =
     Boolean(keyword) &&
     !isFetching &&
     !isError &&
     data !== undefined &&
     products.length === 0;
+  // 0건이면 가까운 직영점에서 같은 검색어로 찾게 한다. 다이소몰에 그런 상품이 아예
+  // 없으면(훑은 상품 0개) 다른 매장도 0건이라 띄우지 않는다.
+  const nearbyReason =
+    isEmptyResult && branch
+      ? emptyNearbyReason({
+          directlyOperated: branch.directlyOperated,
+          scanned:
+            scan?.key === `${code}:${keyword}` ? scan.scanned : undefined,
+        })
+      : null;
   // 검색 전 화면에서만 이 매장에서 많이 찾는 상품을 보여준다.
   const popular = usePopularProducts(code, !keyword).data;
   const popularProducts = popular?.items ?? [];
@@ -384,7 +411,7 @@ export function BranchClient({ code, initialBranch }: Props) {
               ? `${branch?.name ?? "매장"}에서 ${Math.min(progress.found, progress.target)}/${progress.target}개 확인`
               : undefined
           }
-          hasResults={products.length > 0 || showPopular || showFranchiseEmpty}
+          hasResults={products.length > 0 || showPopular || nearbyReason !== null}
           keyword={keyword}
           searchButtonLabel="상품 검색"
           toolName="search_store_products"
@@ -401,8 +428,12 @@ export function BranchClient({ code, initialBranch }: Props) {
               scope={popular?.scope ?? "overall"}
             />
           )}
-          {showFranchiseEmpty && branch && (
-            <FranchiseEmptyResult branch={branch} keyword={keyword} />
+          {nearbyReason && branch && (
+            <EmptyResultNearbyStores
+              branch={branch}
+              keyword={keyword}
+              reason={nearbyReason}
+            />
           )}
           {relaxed && products.length > 0 && (
             <p

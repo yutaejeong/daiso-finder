@@ -1,7 +1,10 @@
 /**
- * 가맹·입점 매장(`directlyOperated: false`)에서 상품을 찾는 사람을 가까운 직영점으로
- * 이어 주는 순수 함수들. 가맹점은 다이소몰에 재고를 거의 공개하지 않아서, 2026-11
- * GA 기준 상품 검색 0건의 22% 가 결과가 한 번도 나온 적 없는 가맹점에서 나왔다.
+ * 상품 검색이 0건인 매장에서 가까운 직영점으로 이어 주는 순수 함수들.
+ *
+ * 처음에는 가맹·입점 매장(`directlyOperated: false`)만 대상이었다. 가맹점은 다이소몰에
+ * 재고를 거의 공개하지 않아서, 2026-11 GA 기준 상품 검색 0건의 22% 가 결과가 한 번도
+ * 나온 적 없는 가맹점에서 나왔다. 2026-12-13 GA 분석에서 직영점도 손난로(0건 75%)·
+ * 충전기(62%) 같은 겨울 수요 상품이 자주 비어서 직영점의 0건에도 넓혔다.
  */
 import type { SimplifiedBranch } from "@/app/api/branches/types";
 
@@ -73,6 +76,31 @@ export function pickNearbyDirectBranches(
         (b.distanceKm ?? Number.POSITIVE_INFINITY),
     )
     .slice(0, limit);
+}
+
+/**
+ * 0건 화면에 가까운 직영점을 띄우는 이유. 띄우지 않을 때는 null.
+ * - `no_stock_data`: 가맹·입점 매장이라 재고가 공개되지 않는다.
+ * - `not_in_store`: 다이소몰에 그런 상품은 있는데(훑은 상품이 있다) 이 매장에 재고가 없다.
+ * - `unknown`: 직영점인데 훑은 수를 모른다(상세를 보고 돌아와 캐시된 결과를 다시 본 경우).
+ *
+ * 훑은 상품이 0개면 다이소몰에 그런 상품이 아예 없다는 뜻이라(오타·합성어 등) 다른
+ * 매장에서 찾아도 똑같이 0건이다. 그때는 직영점을 권하지 않는다.
+ */
+export type EmptyNearbyReason = "no_stock_data" | "not_in_store" | "unknown";
+
+export function emptyNearbyReason({
+  directlyOperated,
+  scanned,
+}: {
+  /** 이 필드가 없던 시절의 매장 캐시(undefined)는 직영점처럼 다룬다. */
+  directlyOperated?: boolean;
+  /** 첫 페이지를 채우느라 훑어본 카탈로그 상품 수 */
+  scanned?: number;
+}): EmptyNearbyReason | null {
+  if (directlyOperated === false) return "no_stock_data";
+  if (scanned === undefined) return "unknown";
+  return scanned > 0 ? "not_in_store" : null;
 }
 
 export function formatDistance(km: number): string {

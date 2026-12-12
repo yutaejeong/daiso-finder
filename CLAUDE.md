@@ -285,6 +285,11 @@ GA4 events (it imports no SDK, so tests load it directly). It came out of the ze
   keyword search, so nothing lands in the search-log sheet) instead of "검색 결과가 없습니다".
   GA `empty_reason` is `no_stock_data` there. Recent-store entries saved before the field existed
   lack it, so treat `undefined` as unknown, not franchise.
+- **Nearby direct stores on any empty result.** Since 2026-12-13 a directly operated store's empty
+  product search shows the same card (`EmptyResultNearbyStores`) when the product exists but has no
+  stock there (`scanned_count > 0`, or unknown after a cache restore). `emptyNearbyReason()` in
+  `src/lib/nearbyDirect.ts` decides; a zero scan (no such product anywhere) keeps the plain empty
+  state. Clicks fire `empty_nearby_click`; the franchise case keeps `franchise_nearby_click`.
 - **Product numbers.** A 7-digit product number typed into the product search box
   (`parseProductNumber`) goes straight to the product detail page instead of searching.
 - **GA4 context.** `trackSearchResult()` adds `query_kind`, `query_length`, `prev_keyword_relation`,
