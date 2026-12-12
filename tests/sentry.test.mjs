@@ -10,6 +10,7 @@ import {
   getSentryEnvironment,
   getTracesSampleRate,
   isClientNetworkError,
+  isInjectedScriptEvent,
   isSentryEnabled,
   isUpstreamErrorEvent,
   scrubBreadcrumb,
@@ -295,6 +296,44 @@ test("브라우저는 우리 번들에서 난 오류만 받는다", () => {
   assert.ok(
     !allowed("https://www.daiso-finder.kr/branch/10837/product/1019929"),
   );
+});
+
+test("인앱 브라우저가 흘려 넣은 스크립트 오류는 버린다", () => {
+  const { beforeSend } = baseSentryOptions();
+  const withFrames = (...filenames) => ({
+    exception: {
+      values: [
+        {
+          type: "ReferenceError",
+          value: "unSelectAll is not defined",
+          stacktrace: {
+            frames: filenames.map((filename) => ({ filename, lineno: 1 })),
+          },
+        },
+      ],
+    },
+  });
+
+  // DAISO-FINDER-T: Android WebView, 프레임 `<anonymous>:1:1` 하나뿐.
+  const injected = withFrames("<anonymous>");
+  assert.ok(isInjectedScriptEvent(injected));
+  assert.equal(beforeSend(injected, {}), null);
+  assert.ok(isInjectedScriptEvent(withFrames("<anonymous>", "<anonymous>")));
+
+  // 우리 번들 프레임이 하나라도 섞이면 우리 코드가 관여한 것이다.
+  const ours = withFrames(
+    "app:///_next/static/chunks/app/page-abc.js",
+    "<anonymous>",
+  );
+  assert.ok(!isInjectedScriptEvent(ours));
+  assert.notEqual(beforeSend(ours, {}), null);
+
+  // 스택이 없는 오류는 판단할 근거가 없으니 그대로 둔다.
+  assert.ok(!isInjectedScriptEvent(withFrames()));
+  assert.ok(
+    !isInjectedScriptEvent({ exception: { values: [{ type: "TypeError" }] } }),
+  );
+  assert.ok(!isInjectedScriptEvent({}));
 });
 
 test("회선이 끊겨 난 fetch 오류는 오류 바운더리에서 올리지 않는다", () => {
