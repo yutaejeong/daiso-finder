@@ -225,6 +225,23 @@ GA 로 본 11/13~11/29 상품 검색 0건 2,529건 중 22% 는 4로 시작하는
   보이지만, 어느 매장으로 옮겨 갔는지(`to_branch_code`)나 `empty_reason` 으로 나눠 보려면
   아래 5장처럼 맞춤 측정기준으로 등록해야 한다(가맹점 이벤트도 아직 미등록).
 
+#### 재고가 없으면 다이소몰로 (2026-12-14)
+
+가까운 직영점까지 가기 어려운 사람에게 온라인 주문 길을 열어 둔다. 다이소몰 주소는
+`src/lib/daisoMall.ts` 에 있고, 버튼(`DaisoMallLink`)은 새 탭으로 연다.
+
+- 상품 상세에서 이 매장 재고가 0이면 재고·위치 카드 아래에 "다이소몰에서 이 상품 보기"
+  (`/pd/pdr/SCR_PDR_0001?pdNo=`).
+- 상품 검색 0건 카드(`EmptyResultNearbyStores`)의 직영점 목록 아래에 "다이소몰에서 ‘…’ 찾기"
+  (`/ds/dst/SCR_DST_0015?searchTerm=`). 카드를 띄우지 않는 `no_match` 에는 없다 — 다이소몰
+  카탈로그에도 없는 검색어라서다.
+- 누르면 `daisomall_click`(`source` = `product_detail` | `empty_search`, `branch_code`,
+  상세는 `product_id`, 검색은 `keyword` · `empty_reason`). 외부 링크라 `outbound_click`
+  (`link_domain = www.daisomall.co.kr`)도 같이 남는다.
+- 매장 이동(`empty_nearby_click` · `franchise_nearby_click`)과 나눠 먹는지 함께 본다.
+  다이소몰로 나간 세션은 사이트 안에서 `product_found` 가 없으니, 목표 달성률이 떨어져
+  보이면 `daisomall_click` 을 빼고 비교한다.
+
 #### 매장 검색어 자동 완화
 
 점포명은 `부산양정점` 처럼 붙어 있고 `다이소` 가 없어서 말하듯 쓴 검색어가 0건이
@@ -242,7 +259,7 @@ GA 로 본 11/13~11/29 상품 검색 0건 2,529건 중 22% 는 4로 시작하는
 (첫 화면·매장 화면의 인기 목록에서 누른 것, `result_position` / `result_count` 포함),
 `product_search`, `product_number_jump`(상품 검색창에 7자리 상품 번호를 넣어 상세로
 바로 이동, `branch_code` / `product_id`), `product_detail_view`,
-`product_load_more`, `other_branch_click`, `branch_address_click`,
+`product_load_more`, `other_branch_click`, `daisomall_click`, `branch_address_click`,
 `branch_address_copy`, `branch_directions_click`, `pwa_*`).
 
 설치 안내는 2026-11-30 부터 화면 하단 배너가 아니라 푸터의 `/install` 페이지에만 있다

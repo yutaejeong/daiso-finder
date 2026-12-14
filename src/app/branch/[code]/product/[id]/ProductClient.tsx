@@ -8,7 +8,9 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { SiteLogo } from "@/components/SiteLogo";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
+import { DaisoMallLink } from "@/components/DaisoMallLink";
 import { ScrollArea } from "@/components/ScrollArea";
+import { daisoMallProductUrl } from "@/lib/daisoMall";
 import { css } from "@styled-system/css";
 import {
   IconArrowLeft,
@@ -63,6 +65,8 @@ export function ProductClient({ code, productId, branch, product }: Props) {
   const stairNo = data?.stairNo ?? null;
   const zoneNo = data?.zoneNo ?? null;
   const otherBranches = data?.otherBranches ?? [];
+  // 응답을 받았고 이 매장 재고가 0 일 때만. 조회 중·오류일 때는 품절로 보지 않는다.
+  const isOutOfStock = data !== undefined && (data.stock ?? 0) <= 0;
 
   // 상품 상세 도달. 목록에서 눌러 들어왔든 링크로 바로 들어왔든 한 번만 남긴다.
   const reportedViewRef = useRef<string | null>(null);
@@ -105,7 +109,6 @@ export function ProductClient({ code, productId, branch, product }: Props) {
     }
 
     const hasLocation = stairNo !== null && zoneNo !== null;
-    const isOutOfStock = (stock ?? 0) <= 0;
     trackJourneyStep("product_located", {
       branch_code: code,
       product_id: productId,
@@ -132,6 +135,7 @@ export function ProductClient({ code, productId, branch, product }: Props) {
     stairNo,
     zoneNo,
     stock,
+    isOutOfStock,
     otherBranches.length,
   ]);
 
@@ -454,6 +458,39 @@ export function ProductClient({ code, productId, branch, product }: Props) {
                 )}
               </div>
             </div>
+
+            {isOutOfStock && (
+              <div
+                className={css({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
+                })}
+              >
+                <p
+                  className={css({
+                    margin: 0,
+                    fontSize: "0.875rem",
+                    lineHeight: 1.5,
+                    color: "var(--ink-2)",
+                    wordBreak: "keep-all",
+                  })}
+                >
+                  이 매장에는 지금 재고가 없어요. 다이소몰에서 온라인으로 주문할
+                  수 있는지 확인해 보세요.
+                </p>
+                <DaisoMallLink
+                  href={daisoMallProductUrl(productId)}
+                  eventParams={{
+                    source: "product_detail",
+                    branch_code: code,
+                    product_id: productId,
+                  }}
+                >
+                  다이소몰에서 이 상품 보기
+                </DaisoMallLink>
+              </div>
+            )}
           </section>
 
           {/* 다른 지점 재고 */}
