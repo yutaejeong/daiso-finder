@@ -1,6 +1,8 @@
 "use client";
 
 import type { SimplifiedBranch } from "@/app/api/branches/types";
+import { DaisoMallLink } from "@/components/DaisoMallLink";
+import { daisoMallSearchUrl } from "@/lib/daisoMall";
 import { trackEvent } from "@/lib/gtag";
 import {
   type EmptyNearbyReason,
@@ -261,6 +263,40 @@ export function EmptyResultNearbyStores({
           </Link>
         </p>
       )}
+
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "8px",
+          paddingTop: "12px",
+          borderTop: "1px solid var(--line)",
+        })}
+      >
+        <p
+          className={css({
+            margin: 0,
+            fontSize: "0.875rem",
+            color: "var(--ink-2)",
+            wordBreak: "keep-all",
+          })}
+        >
+          매장에 가지 않고 온라인으로 주문할 수도 있어요.
+        </p>
+        <DaisoMallLink
+          href={daisoMallSearchUrl(keyword)}
+          eventParams={{
+            source: "empty_search",
+            branch_code: branch.code,
+            keyword,
+            empty_reason: reason,
+          }}
+        >
+          <span>다이소몰에서 ‘</span>
+          <span>{keyword}</span>
+          <span>’ 찾기</span>
+        </DaisoMallLink>
+      </div>
     </section>
   );
 }
