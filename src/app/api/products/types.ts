@@ -63,8 +63,9 @@ export interface SimplifiedProduct {
   price: number;
   image: string | null;
   stock: number;
-  stairNo: number;
-  zoneNo: number;
+  /** 진열 위치가 등록되지 않은 상품이면 null */
+  stairNo: number | null;
+  zoneNo: number | null;
 }
 
 export interface SimplifiedProductInfo {

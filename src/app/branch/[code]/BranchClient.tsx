@@ -594,98 +594,110 @@ export function BranchClient({ code, initialBranch }: Props) {
                       재고 {product.stock}개 이하
                     </p>
                   </div>
-                  <div
-                    className={css({
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      justifyContent: "flex-end",
-                      columnGap: "12px",
-                      rowGap: "4px",
-                      alignSelf: "flex-end",
-                    })}
-                    aria-label={`진열 위치: ${product.stairNo < 0 ? `지하${-product.stairNo}층` : `${product.stairNo}층`} ${product.zoneNo}구역`}
-                  >
+                  {product.stairNo !== null && product.zoneNo !== null ? (
+                    <div
+                      className={css({
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        justifyContent: "flex-end",
+                        columnGap: "12px",
+                        rowGap: "4px",
+                        alignSelf: "flex-end",
+                      })}
+                      aria-label={`진열 위치: ${product.stairNo < 0 ? `지하${-product.stairNo}층` : `${product.stairNo}층`} ${product.zoneNo}구역`}
+                    >
+                      <span
+                        className={css({
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        })}
+                      >
+                        <IconStairs
+                          width={16}
+                          height={16}
+                          stroke={2.25}
+                          color="var(--muted)"
+                          aria-hidden="true"
+                        />
+                        <span
+                          className={css({
+                            fontSize: "0.75rem",
+                            fontWeight: 500,
+                            color: "var(--muted)",
+                            marginRight: "3px",
+                          })}
+                          aria-hidden="true"
+                        >
+                          층
+                        </span>
+                        <span
+                          className={css({
+                            fontWeight: "black",
+                            fontSize: "1.25rem",
+                            color: "var(--brand)",
+                            lineHeight: 1,
+                            fontVariantNumeric: "tabular-nums",
+                          })}
+                        >
+                          {product.stairNo < 0
+                            ? `B${-product.stairNo}`
+                            : `${product.stairNo}F`}
+                        </span>
+                      </span>
+                      <span
+                        className={css({
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        })}
+                      >
+                        <IconMapPin
+                          width={16}
+                          height={16}
+                          stroke={2.25}
+                          color="var(--muted)"
+                          aria-hidden="true"
+                        />
+                        <span
+                          className={css({
+                            fontSize: "0.75rem",
+                            fontWeight: 500,
+                            color: "var(--muted)",
+                            marginRight: "3px",
+                          })}
+                          aria-hidden="true"
+                        >
+                          구역
+                        </span>
+                        <span
+                          className={css({
+                            backgroundColor: "var(--brand)",
+                            color: "#fff",
+                            padding: "3px 9px",
+                            borderRadius: "8px",
+                            fontSize: "1rem",
+                            fontWeight: "bold",
+                            lineHeight: 1.2,
+                            fontVariantNumeric: "tabular-nums",
+                          })}
+                        >
+                          {product.zoneNo}
+                        </span>
+                      </span>
+                    </div>
+                  ) : (
                     <span
                       className={css({
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
+                        alignSelf: "flex-end",
+                        fontSize: "0.8125rem",
+                        color: "var(--muted)",
                       })}
                     >
-                      <IconStairs
-                        width={16}
-                        height={16}
-                        stroke={2.25}
-                        color="var(--muted)"
-                        aria-hidden="true"
-                      />
-                      <span
-                        className={css({
-                          fontSize: "0.75rem",
-                          fontWeight: 500,
-                          color: "var(--muted)",
-                          marginRight: "3px",
-                        })}
-                        aria-hidden="true"
-                      >
-                        층
-                      </span>
-                      <span
-                        className={css({
-                          fontWeight: "black",
-                          fontSize: "1.25rem",
-                          color: "var(--brand)",
-                          lineHeight: 1,
-                          fontVariantNumeric: "tabular-nums",
-                        })}
-                      >
-                        {product.stairNo < 0
-                          ? `B${-product.stairNo}`
-                          : `${product.stairNo}F`}
-                      </span>
+                      진열 위치 정보 없음
                     </span>
-                    <span
-                      className={css({
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                      })}
-                    >
-                      <IconMapPin
-                        width={16}
-                        height={16}
-                        stroke={2.25}
-                        color="var(--muted)"
-                        aria-hidden="true"
-                      />
-                      <span
-                        className={css({
-                          fontSize: "0.75rem",
-                          fontWeight: 500,
-                          color: "var(--muted)",
-                          marginRight: "3px",
-                        })}
-                        aria-hidden="true"
-                      >
-                        구역
-                      </span>
-                      <span
-                        className={css({
-                          backgroundColor: "var(--brand)",
-                          color: "#fff",
-                          padding: "3px 9px",
-                          borderRadius: "8px",
-                          fontSize: "1rem",
-                          fontWeight: "bold",
-                          lineHeight: 1.2,
-                          fontVariantNumeric: "tabular-nums",
-                        })}
-                      >
-                        {product.zoneNo}
-                      </span>
-                    </span>
-                  </div>
+                  )}
                 </div>
               </div>
             </Link>

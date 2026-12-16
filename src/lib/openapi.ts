@@ -638,12 +638,14 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
               description: "Units in stock at the requested store.",
             },
             stairNo: {
-              type: "integer",
-              description: "Floor number inside the store.",
+              type: ["integer", "null"],
+              description:
+                "Floor number inside the store, or null when placement is unknown.",
             },
             zoneNo: {
-              type: "integer",
-              description: "Zone number on that floor.",
+              type: ["integer", "null"],
+              description:
+                "Zone number on that floor, or null when placement is unknown.",
             },
           },
         },

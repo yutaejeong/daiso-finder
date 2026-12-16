@@ -143,10 +143,16 @@ async function collectProducts(
               }
               seenProductIds.add(product.id);
 
+              // 재고는 있지만 매장에 진열 위치가 등록되지 않은 상품은
+              // data 가 빈 배열로 온다. 목록에서 빼지 않고 위치만 비워 둔다.
+              const placement = data.data?.[0];
+              const stairNo = placement ? parseInt(placement.stairNo) : NaN;
+              const zoneNo = placement ? parseInt(placement.zoneNo) : NaN;
+
               const equipped = {
                 ...product,
-                stairNo: parseInt(data.data[0].stairNo),
-                zoneNo: parseInt(data.data[0].zoneNo),
+                stairNo: isNaN(stairNo) ? null : stairNo,
+                zoneNo: isNaN(zoneNo) ? null : zoneNo,
               } satisfies SimplifiedProduct;
 
               // 현재 지점에 구비된 상품을 하나 확정할 때마다 진행률을 올린다.
