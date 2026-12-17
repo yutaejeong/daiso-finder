@@ -37,7 +37,8 @@ Base URL: `https://www.daiso-finder.kr`. No authentication headers of any kind.
    Take `code` from the store you want.
 2. **Search products in that store** — `GET /api/products?branchCode=11199&keyword=수세미`
    Returns only products currently in stock, each with `price`, `stock`, `stairNo`
-   (floor) and `zoneNo` (zone). Add `stream=1` for NDJSON progress events; a page can
+   (floor) and `zoneNo` (zone); both are `null` when the store has not registered a
+   shelf location for that product. Add `stream=1` for NDJSON progress events; a page can
    take several seconds to assemble.
 3. **Drill into one product** — `GET /api/products/1019373?branchCode=11199`
    Returns the stock count, shelf placement, and nearby stores that also stock it.
