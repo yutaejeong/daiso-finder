@@ -336,6 +336,10 @@ for the setup and what is deliberately left unreported.
 - `Sentry.init()` deliberately sets no `release`: the bundler plugin picks the commit SHA,
   uploads source maps under it, and injects the same value. Setting it by hand risks a
   mismatch that silently unlinks the source maps (`SENTRY_RELEASE` overrides both).
+- `next.config.js` `transpilePackages` lowers `@tanstack/query-core`/`@tanstack/react-query`:
+  they ship native `#private()` methods, which Safari < 15 cannot parse (the chunk dies with
+  `SyntaxError: Unexpected private name`). Next does not transpile `node_modules` by default.
+  `tests/browserSupport.test.mjs` scans `.next/static/chunks` for leftovers after `pnpm build`.
 - Tests load `tests/sentryStub.mjs` instead of the real SDK (`STUBS` in
   `tests/alias-hook.mjs`); Node's ESM interop cannot read the SDK's CJS named exports.
 
