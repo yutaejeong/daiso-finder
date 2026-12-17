@@ -128,6 +128,20 @@ React Query 의 쿼리 실패도 올리지 않는다. 대부분 상류 오류라
 충분하다. 필요해지면 `src/app/provider.tsx` 의 `QueryCache.onError` 에서 올리면
 되지만, 무료 할당량을 금방 먹는다는 점을 감안한다.
 
+### 옛 Safari 의 SyntaxError
+
+`SyntaxError: Unexpected private name #l. Cannot parse class method with private name.`
+처럼 한 사용자에게서 같은 순간에 여러 개 올라오면(DAISO-FINDER-V/W/X, iOS 14.7 Safari)
+번들에 `#private()` 클래스 메서드가 남은 것이다. Safari 15 미만은 이 문법을 해석하지
+못해 그 청크가 통째로 안 뜨고 화면이 동작하지 않는다. 걸러낼 잡음이 아니라 고칠 버그다.
+
+Next 는 `node_modules` 를 기본 브라우저 대상(Safari 12 등)으로 내려 주지 않는다.
+TanStack Query v5 가 비공개 메서드를 그대로 배포해서, `next.config.js` 의
+`transpilePackages` 에 `@tanstack/query-core`·`@tanstack/react-query` 를 넣어 SWC 로
+다시 내린다. 새 의존성이 같은 문법을 들고 오면 그 패키지도 거기에 더한다.
+`pnpm build` 뒤 `pnpm test` 를 돌리면 `tests/browserSupport.test.mjs` 가
+`.next/static/chunks` 를 훑어 남은 비공개 메서드를 찾는다(빌드가 없으면 건너뛴다).
+
 ## 다이소 API 장애 알림
 
 상류 오류를 올리지 않는 대가로, 다이소가 API 를 바꿔 기능이 통째로 멈춰도 오류

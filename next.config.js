@@ -74,6 +74,12 @@ function sharedHeaders() {
 const nextConfig = {
   reactStrictMode: true,
   swcMinify: true,
+  // Next 는 node_modules 를 기본 브라우저 대상(Safari 12 등)으로 내려 주지 않는다.
+  // TanStack Query v5 는 `#private()` 클래스 메서드를 그대로 배포하는데, Safari 15
+  // 미만은 이 문법을 해석하지 못해 청크 전체가 SyntaxError 로 죽는다
+  // (DAISO-FINDER-V/W/X: iOS 14.7 Safari, `/branch/:code`). 이 두 패키지만 SWC 로
+  // 다시 내린다. 빌드 결과에 비공개 메서드가 남지 않는지는 docs/sentry.md 참고.
+  transpilePackages: ["@tanstack/query-core", "@tanstack/react-query"],
   experimental: {
     // src/instrumentation.ts 를 켜는 스위치. Next 15 부터는 기본값이다.
     instrumentationHook: true,
