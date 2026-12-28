@@ -12,6 +12,7 @@
 | `/api/products/[id]`, IP 당 | 분당 30 | 분당 120 |
 | `/api/products`, IP 당 | 분당 30 | 분당 120 |
 | `/api/branches/*`, IP 당 | 분당 60 | 분당 240 |
+| `/api/cart-import`, IP 당 | 분당 10 | 분당 40 |
 | `/api/products/[id]`, **상품 하나당 전체** | 분당 20 | 제한 없음 |
 
 - 넘으면 라우트까지 가지 않고 429 `rate_limited` + `Retry-After` 로 끝난다(다이소 호출 0회).
@@ -21,6 +22,9 @@
   다이소로 가는 증폭을 끊는 1차 방어선이다.
 - `/api/mcp` 는 자기 API 를 서버에서 `fetch` 로 다시 부르므로 MCP 도구 호출도 Vercel(AWS) IP 로
   들어와 자동화 클라이언트 한도를 받는다. UA 는 `daiso-finder-mcp`(`MCP_SELF_FETCH_USER_AGENT`)다.
+- `/api/cart-import`(다이소몰 장바구니 가져오기)는 요청 하나가 상품 10개까지 조회해 다이소를 최대
+  22번 부른다(인증 1 + 재고 1 + 상품 정보 10 + 진열 10). 다이소에 상품 정보를 묶어서 주는 API 가
+  없어서다. 화면은 상품을 50개까지만 받고 10개씩 차례로 보낸다.
 - 긴급히 끄려면 Vercel 환경 변수 `API_RATE_LIMIT=off` 를 넣고 재배포한다.
 
 ## 사전 인증 차단기 (`src/lib/daisoStock.ts`)

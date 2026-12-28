@@ -257,6 +257,9 @@ GA 로 본 11/13~11/29 상품 검색 0건 2,529건 중 22% 는 4로 시작하는
 | `cart_clear` | 비우기 확인 | `scope` = `branch` \| `all`, `branch_code` |
 | `favorite_branch_add` / `favorite_branch_remove` | 별 누르기 | `branch_code`, `branch_name`, `source` = `home` \| `branch` \| `cart` |
 | `favorite_branch_click` | 홈의 즐겨찾기 칩 클릭 | `branch_code`, `branch_name` |
+| `mall_cart_load` | 다이소몰 장바구니에서 상품 번호를 읽음(2026-12-29) | `method` = `bookmark` \| `paste`, `item_count` |
+| `mall_cart_check` | 고른 매장의 재고 조회가 끝남 | `branch_code`, `item_count`, `result_count`(재고 있는 상품 수) |
+| `mall_cart_add` | 가져온 상품을 담음 | `branch_code`, `item_count` |
 
 - `source` 는 맞춤 측정기준 "다이소몰 진입 위치" 로 이미 등록돼 있어 그대로 나눠 볼 수
   있다. `view`, `scope` 는 등록하지 않았다.

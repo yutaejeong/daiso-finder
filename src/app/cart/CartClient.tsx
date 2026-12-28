@@ -3,6 +3,7 @@
 import { css } from "@styled-system/css";
 import {
   IconArrowLeft,
+  IconDownload,
   IconMinus,
   IconPhotoX,
   IconPlus,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/cart";
 import { favoriteBranchStore } from "@/lib/favoriteBranches";
 import { trackEvent } from "@/lib/gtag";
+import { CART_IMPORT_PATH } from "@/lib/mallCart";
 import { describeShelf, formatFloor } from "@/lib/shelf";
 
 const VIEWS: { value: CartView; label: string }[] = [
@@ -327,9 +329,15 @@ function EmptyCart() {
           진열 위치 순서로 모아 보여드려요.
         </p>
       </div>
-      <Link href="/" className="btn btn-red">
-        매장 찾기
-      </Link>
+      <div className={css({ display: "grid", gap: "8px" })}>
+        <Link href="/" className="btn btn-red">
+          매장 찾기
+        </Link>
+        <Link href={CART_IMPORT_PATH} className="btn">
+          <IconDownload aria-hidden="true" width={18} height={18} />
+          다이소몰 장바구니 가져오기
+        </Link>
+      </div>
     </section>
   );
 }
@@ -357,9 +365,34 @@ export function CartClient() {
           <span>매장 찾기</span>
         </Link>
       </div>
-      <h1 className={css({ marginBottom: "14px", fontSize: "1.5rem" })}>
-        장바구니
-      </h1>
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexShrink: 0,
+          marginBottom: "14px",
+        })}
+      >
+        <h1 className={css({ margin: 0, fontSize: "1.5rem" })}>장바구니</h1>
+        {items.length > 0 && (
+          <Link
+            href={CART_IMPORT_PATH}
+            className={css({
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              minHeight: "36px",
+              color: "var(--ink-2)",
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+            })}
+          >
+            <IconDownload aria-hidden="true" width={16} height={16} />
+            다이소몰에서 가져오기
+          </Link>
+        )}
+      </div>
 
       {/* 저장소를 읽기 전에는 비었는지 알 수 없으므로 아무것도 그리지 않는다. */}
       {isHydrated && items.length === 0 && <EmptyCart />}

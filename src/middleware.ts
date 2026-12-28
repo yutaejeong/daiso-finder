@@ -116,5 +116,7 @@ export const config = {
     "/api/products/:path*",
     "/api/products",
     "/api/popular/:path*",
+    // 미니앱은 부르지 않지만 다이소를 부르므로 요청 한도를 건다.
+    "/api/cart-import",
   ],
 };

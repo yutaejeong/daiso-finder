@@ -25,7 +25,11 @@ import { getBaseUrl } from "@/lib/site";
  * (docs/rate-limit.md).
  */
 
-export type RateLimitBucket = "product_detail" | "product_search" | "branch";
+export type RateLimitBucket =
+  | "product_detail"
+  | "product_search"
+  | "branch"
+  | "cart_import";
 
 /** 1분 고정 창. */
 export const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -35,6 +39,8 @@ export const PER_IP_LIMITS: Record<RateLimitBucket, number> = {
   product_detail: 30,
   product_search: 30,
   branch: 60,
+  // 요청 하나가 상품 10개를 조회한다(다이소 호출 최대 22번).
+  cart_import: 10,
 };
 
 /**
@@ -65,6 +71,9 @@ export function rateLimitTarget(pathname: string): RateLimitTarget | null {
   }
   if (pathname === "/api/products" || pathname === "/api/products/") {
     return { bucket: "product_search" };
+  }
+  if (pathname === "/api/cart-import" || pathname === "/api/cart-import/") {
+    return { bucket: "cart_import" };
   }
   if (pathname.startsWith("/api/branches/")) {
     return { bucket: "branch" };
