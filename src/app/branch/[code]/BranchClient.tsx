@@ -6,15 +6,17 @@ import {
   ProductSearchProgress,
   SimplifiedProduct,
 } from "@/app/api/products/types";
+import { AddToCartButton } from "@/components/AddToCartButton";
+import { AppHeader } from "@/components/AppHeader";
 import { AppShell } from "@/components/AppShell";
-import { SiteLogo } from "@/components/SiteLogo";
 import { BranchLocationDialog } from "@/components/BranchLocationDialog";
 import { EmptyResultNearbyStores } from "@/components/EmptyResultNearbyStores";
+import { FavoriteBranchButton } from "@/components/FavoriteBranchButton";
 import { FranchiseStoreHint } from "@/components/FranchiseStoreNotice";
 import { PopularProducts } from "@/components/PopularProducts";
 import { Search } from "@/components/Search";
 import { usePopularProducts } from "@/hooks/usePopular";
-import { useRecentBranches } from "@/hooks/useRecentBranches";
+import { addRecentBranch } from "@/hooks/useRecentBranches";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { trackEvent } from "@/lib/gtag";
 import {
@@ -75,7 +77,6 @@ export function BranchClient({ code, initialBranch }: Props) {
   const [scan, setScan] = useState<{ key: string; scanned: number } | null>(
     null,
   );
-  const { addRecentBranch } = useRecentBranches();
   const router = useRouter();
 
   // 뒤로/앞으로 가기로 검색어가 바뀌면 입력창도 함께 되돌린다.
@@ -103,7 +104,7 @@ export function BranchClient({ code, initialBranch }: Props) {
 
   useEffect(() => {
     if (branch) addRecentBranch(branch);
-  }, [branch, addRecentBranch]);
+  }, [branch]);
 
   // 매장 페이지 도달. 검색 결과에서 눌러 들어왔든 검색엔진에서 바로
   // 들어왔든 여기서 한 번만 기록해야 퍼널 수치가 어긋나지 않는다.
@@ -325,7 +326,7 @@ export function BranchClient({ code, initialBranch }: Props) {
         <Search
           scrollHeader={
             <>
-              <SiteLogo spaced />
+              <AppHeader />
               <h1
                 className={css({
                   marginBottom: "14px",
@@ -367,10 +368,22 @@ export function BranchClient({ code, initialBranch }: Props) {
                       color: "var(--brand)",
                     })}
                   />
-                  <div className={css({ minWidth: 0 })}>
+                  <div className={css({ flex: 1, minWidth: 0 })}>
                     <strong className="sr-only">주소</strong>
                     {branch && <BranchLocationDialog branch={branch} />}
                   </div>
+                  {branch && (
+                    <FavoriteBranchButton
+                      branch={branch}
+                      source="branch"
+                      className={css({
+                        width: "40px",
+                        height: "40px",
+                        // 카드 안쪽 여백으로 넓혀, 주소 줄 높이를 키우지 않는다.
+                        margin: "-8px -10px -8px 0",
+                      })}
+                    />
+                  )}
                 </div>
                 <div
                   className={css({
@@ -411,7 +424,9 @@ export function BranchClient({ code, initialBranch }: Props) {
               ? `${branch?.name ?? "매장"}에서 ${Math.min(progress.found, progress.target)}/${progress.target}개 확인`
               : undefined
           }
-          hasResults={products.length > 0 || showPopular || nearbyReason !== null}
+          hasResults={
+            products.length > 0 || showPopular || nearbyReason !== null
+          }
           keyword={keyword}
           searchButtonLabel="상품 검색"
           toolName="search_store_products"
@@ -470,20 +485,10 @@ export function BranchClient({ code, initialBranch }: Props) {
             </p>
           )}
           {products.map((product: SimplifiedProduct, index: number) => (
-            <Link
+            <article
               key={product.id}
-              href={`/branch/${code}/product/${product.id}`}
-              onClick={() =>
-                trackEvent("product_detail_view", {
-                  branch_code: code,
-                  product_id: product.id,
-                  product_name: product.name,
-                  result_position: index + 1,
-                  result_count: products.length,
-                  keyword,
-                })
-              }
               className={css({
+                position: "relative",
                 padding: "14px",
                 backgroundColor: "var(--surface)",
                 borderRadius: "var(--radius-lg)",
@@ -492,11 +497,9 @@ export function BranchClient({ code, initialBranch }: Props) {
                 display: "flex",
                 flexDirection: "column",
                 gap: "12px",
-                textDecoration: "none",
-                color: "inherit",
                 transition:
                   "border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease",
-                _active: { transform: "scale(0.985)" },
+                "&:has(a:active)": { transform: "scale(0.985)" },
                 "@media (hover: hover)": {
                   "&:hover": {
                     borderColor: "var(--line-strong)",
@@ -515,7 +518,31 @@ export function BranchClient({ code, initialBranch }: Props) {
                   margin: 0,
                 })}
               >
-                {product.name}
+                {/* 카드 전체가 상세로 가는 링크다. 버튼(담기)을 링크 안에 넣을 수 없어서
+                    링크를 제목에 두고 누르는 영역만 카드 크기로 편다. */}
+                <Link
+                  href={`/branch/${code}/product/${product.id}`}
+                  onClick={() =>
+                    trackEvent("product_detail_view", {
+                      branch_code: code,
+                      product_id: product.id,
+                      product_name: product.name,
+                      result_position: index + 1,
+                      result_count: products.length,
+                      keyword,
+                    })
+                  }
+                  className={css({
+                    _after: {
+                      content: '""',
+                      position: "absolute",
+                      inset: 0,
+                      borderRadius: "var(--radius-lg)",
+                    },
+                  })}
+                >
+                  {product.name}
+                </Link>
               </h2>
               <div
                 className={css({
@@ -569,30 +596,65 @@ export function BranchClient({ code, initialBranch }: Props) {
                   <div
                     className={css({
                       display: "flex",
-                      flexDirection: "column",
-                      gap: "2px",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: "8px",
                     })}
                   >
-                    <p
+                    <div
                       className={css({
-                        color: "var(--ink)",
-                        fontSize: "1.125rem",
-                        fontWeight: "bold",
-                        margin: 0,
-                        fontVariantNumeric: "tabular-nums",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "2px",
                       })}
                     >
-                      {product.price.toLocaleString()}원
-                    </p>
-                    <p
-                      className={css({
-                        color: "var(--muted)",
-                        fontSize: "0.8125rem",
-                        margin: 0,
-                      })}
-                    >
-                      재고 {product.stock}개 이하
-                    </p>
+                      <p
+                        className={css({
+                          color: "var(--ink)",
+                          fontSize: "1.125rem",
+                          fontWeight: "bold",
+                          margin: 0,
+                          fontVariantNumeric: "tabular-nums",
+                        })}
+                      >
+                        {product.price.toLocaleString()}원
+                      </p>
+                      <p
+                        className={css({
+                          color: "var(--muted)",
+                          fontSize: "0.8125rem",
+                          margin: 0,
+                        })}
+                      >
+                        재고 {product.stock}개 이하
+                      </p>
+                    </div>
+                    {branch && (
+                      <AddToCartButton
+                        source="list"
+                        position={index + 1}
+                        item={{
+                          productId: product.id,
+                          branchCode: code,
+                          branchName: branch.name,
+                          name: product.name,
+                          price: product.price,
+                          image: product.image,
+                          stairNo: product.stairNo,
+                          zoneNo: product.zoneNo,
+                        }}
+                        className={css({
+                          // 카드 전체를 덮은 링크 위로 올린다.
+                          position: "relative",
+                          zIndex: 1,
+                          flexShrink: 0,
+                          minHeight: "38px",
+                          padding: "0 12px",
+                          fontSize: "0.8125rem",
+                          borderRadius: "999px",
+                        })}
+                      />
+                    )}
                   </div>
                   {product.stairNo !== null && product.zoneNo !== null ? (
                     <div
@@ -700,7 +762,7 @@ export function BranchClient({ code, initialBranch }: Props) {
                   )}
                 </div>
               </div>
-            </Link>
+            </article>
           ))}
           {hasNextPage && (
             <button

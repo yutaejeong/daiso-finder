@@ -177,6 +177,7 @@ changes, update that doc and the "Rate limits" paragraph in `src/lib/openapi.ts`
 
 - `/` (home) — store selector with keyword search and geolocation-based search, infinite scroll pagination, popular/recent stores, and a one-line footer
 - `/branch/[code]` — store detail page with product search showing price, stock count, floor/zone info
+- `/cart` — shopping list for store visits (noindex, client-only data); see "Cart and favorite stores"
 - `/developers` — developer portal (quickstart, endpoints, error codes, MCP, CLI, sandbox)
 - `/about` — what the service is, how to use it, popular stores, data source, API pointer
 - `/install` — how to add the PWA to the home screen (iOS/Android/PC). The bottom install
@@ -198,6 +199,25 @@ serializes them, `src/hooks/useUrlSearchParams.ts` reads the query string and up
 re-search. `useSearchParams()` is deliberately avoided — it would push `/` out of static
 rendering. Result lists scroll inside their own container, so `Search` restores their scroll
 position via `src/hooks/useScrollRestoration.ts`.
+
+### Cart and favorite stores
+
+Both live only in localStorage (there are no accounts) and never reach the server.
+
+- `src/lib/localStore.ts` (`createLocalStore`) is the shared store: every reader stays in sync,
+  including other tabs, and it falls back to memory when storage is blocked. Read it with
+  `useLocalStore()`; use `useIsHydrated()` to tell "empty" from "not read yet". Recent stores use
+  it too. A `parse` function must drop unknown shapes, since old versions' data comes back.
+- `src/lib/cart.ts`: a cart line is **store + product**, because shelf placement differs per store.
+  The "매장별" view puts favorite stores first and sorts each store's items by floor → zone
+  (walking order); "전체" is newest first.
+- Price and placement are the values from when the item was added. Do not refetch every line when
+  `/cart` opens: one product detail costs 4–5 Daiso calls (`docs/rate-limit.md`). The page says so
+  and links each line to the live detail page.
+- The home chip row (`BranchChips`) shows favorites, then recent stores that are not favorites.
+  The boot script in `src/lib/recentBranches.ts` checks both keys to reserve the row.
+- App screens use `AppHeader` (logo + cart link with a count). In the product result list the card
+  is an `<article>` whose title link is stretched over it, so the 담기 button is not nested in a link.
 
 ### Analytics
 
@@ -370,8 +390,8 @@ for the setup and what is deliberately left unreported.
   and pins the search form (`.sticky-controls`, `position: sticky`) so results get the whole
   screen height; a new search scrolls to the pinned position (`getStickyScrollOffset`).
   The input and buttons are `disabled` while `isFetching`.
-- The header logo is always `SiteLogo` (`.site-logo`, 32px tall); app screens pass `spaced` for the
-  16px gap below it. Never inline `/logo.svg` with its own size again — it drifted per page.
+- The header logo is always `SiteLogo` (`.site-logo`, 32px tall). App screens get it through
+  `AppHeader` (`.app-header`, 16px gap below); 404/error screens pass `spaced` for the same gap. Never inline `/logo.svg` with its own size again — it drifted per page.
 - `ImageViewerDialog` (native `<dialog>`) is the click-to-enlarge image used on the product
   detail page.
 

@@ -242,6 +242,27 @@ GA 로 본 11/13~11/29 상품 검색 0건 2,529건 중 22% 는 4로 시작하는
   다이소몰로 나간 세션은 사이트 안에서 `product_found` 가 없으니, 목표 달성률이 떨어져
   보이면 `daisomall_click` 을 빼고 비교한다.
 
+#### 장바구니 · 즐겨찾는 매장 (2026-12-28)
+
+둘 다 브라우저(localStorage)에만 있어서 얼마나 쓰는지는 이 이벤트로만 보인다. 퍼널
+단계(`JOURNEY_STEPS`)에는 넣지 않았다.
+
+| 이벤트 | 언제 | 파라미터 |
+| --- | --- | --- |
+| `cart_add` | 담기 | `branch_code`, `product_id`, `product_name`, `source` = `list`(검색 결과) \| `detail`, `result_position`(목록만) |
+| `cart_remove` | 빼기 | 위와 같고 `source` 에 `cart`(장바구니 화면) 추가 |
+| `cart_open` | 장바구니 링크 클릭 | `source` = `header` \| `toast`(담은 직후 알림), `count`(header 만) |
+| `cart_view_change` | 매장별 ↔ 전체 | `view` = `branch` \| `all` |
+| `cart_item_click` | 장바구니에서 상품 상세로 | `branch_code`, `product_id` |
+| `cart_clear` | 비우기 확인 | `scope` = `branch` \| `all`, `branch_code` |
+| `favorite_branch_add` / `favorite_branch_remove` | 별 누르기 | `branch_code`, `branch_name`, `source` = `home` \| `branch` \| `cart` |
+| `favorite_branch_click` | 홈의 즐겨찾기 칩 클릭 | `branch_code`, `branch_name` |
+
+- `source` 는 맞춤 측정기준 "다이소몰 진입 위치" 로 이미 등록돼 있어 그대로 나눠 볼 수
+  있다. `view`, `scope` 는 등록하지 않았다.
+- 즐겨찾는 매장은 "최근" 칩에서 빠지므로 `recent_branch_click` 이 줄 수 있다. 재방문
+  추세는 `favorite_branch_click` 과 더해서 본다.
+
 #### 매장 검색어 자동 완화
 
 점포명은 `부산양정점` 처럼 붙어 있고 `다이소` 가 없어서 말하듯 쓴 검색어가 0건이
