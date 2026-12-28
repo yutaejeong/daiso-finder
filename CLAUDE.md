@@ -30,6 +30,7 @@ All external Daiso API calls are proxied through Next.js API routes (`src/app/ap
 - `GET /api/products/[id]` — one product's stock, shelf placement, and nearby stores that stock it
 - `GET /api` — machine-readable index of every operation and discovery document
 - `GET /api/sandbox/**` — fixture-backed copies of the endpoints above (`src/lib/sandboxFixtures.ts`), no upstream calls
+- `GET /api/cart-import` — stock, shelf and product info for up to 10 product numbers in one store; web UI only (not in OpenAPI or the `/api` index)
 - `POST /api/views` — internal view beacon from the web UI (not in OpenAPI or the `/api` index)
 - `ANY /api/**` (unmatched) — `src/app/api/[...unknown]/route.ts` answers with a JSON 404 instead of Next's HTML page
 
@@ -44,7 +45,7 @@ out of Sentry. Two routes were missing that branch, which is how upstream noise 
 error tracking; keep new routes on the helper rather than hand-writing the `instanceof`.
 
 `src/middleware.ts` rate-limits the routes that call Daiso (`/api/products`, `/api/products/[id]`,
-`/api/branches/*`) with the in-memory counters in `src/lib/rateLimit.ts`: per IP (4× for browser
+`/api/branches/*`, `/api/cart-import`) with the in-memory counters in `src/lib/rateLimit.ts`: per IP (4× for browser
 UAs, because Korean carriers share IPs over CGNAT) and, for non-browser clients, per product id
 across all IPs (the 2026-12-08 scraper rotated AWS IPs on one product). Over the limit it answers
 429 `rate_limited` before the route runs. `API_RATE_LIMIT=off` disables it. When Daiso's pre-auth
@@ -178,6 +179,7 @@ changes, update that doc and the "Rate limits" paragraph in `src/lib/openapi.ts`
 - `/` (home) — store selector with keyword search and geolocation-based search, infinite scroll pagination, popular/recent stores, and a one-line footer
 - `/branch/[code]` — store detail page with product search showing price, stock count, floor/zone info
 - `/cart` — shopping list for store visits (noindex, client-only data); see "Cart and favorite stores"
+- `/cart/import` — brings a Daiso Mall (online) cart into ours (noindex); see "Daiso Mall cart import"
 - `/developers` — developer portal (quickstart, endpoints, error codes, MCP, CLI, sandbox)
 - `/about` — what the service is, how to use it, popular stores, data source, API pointer
 - `/install` — how to add the PWA to the home screen (iOS/Android/PC). The bottom install
@@ -218,6 +220,26 @@ Both live only in localStorage (there are no accounts) and never reach the serve
   The boot script in `src/lib/recentBranches.ts` checks both keys to reserve the row.
 - App screens use `AppHeader` (logo + cart link with a count). In the product result list the card
   is an `<article>` whose title link is stretched over it, so the 담기 button is not nested in a link.
+
+### Daiso Mall cart import
+
+`/cart/import` (`src/lib/mallCart.ts`, tested in `tests/mallCart.test.mjs`). Daiso Mall has no OAuth or
+cart sharing, and its API only allows its own origin over CORS, so the visitor's own browser hands
+over the cart. Never ask for a mall login, cookie or member number, and never proxy a mall session.
+
+- **Bookmarklet** (`buildImportBookmarklet`): run on the mall's cart page, it walks the Nuxt 2 component
+  tree from `window.$nuxt`, collects `spbkList` rows that have a cart number (`spbkNo`; recommended
+  products do not), and opens `/cart/import#items=<pdNo>x<qty>,…`. The hash never reaches the server and
+  is removed from the address on load. It reads only the cart tab on screen (delivery/pickup).
+- **Paste** (`parsePastedCart`): product numbers come from the copied HTML. PC cart links carry
+  `dlvChip`; mobile cart rows have no link, so the number is read from the image file name.
+- Only product numbers and quantities are accepted, because anyone can craft the hash. Names, prices
+  and images are looked up again by number.
+- Daiso has no batch product-info call, so one `/api/cart-import` request of 10 products costs up to 22
+  Daiso calls. The screen caps an import at 50 products and sends the chunks one at a time.
+- Importing again sets the mall's quantity instead of adding to it (`mergeImportedItems`).
+- If the bookmarklet stops finding products, the mall front end changed: check `spbkList`/`spbkNo` in
+  the chunk for `/or/orc/SCR_ORC_0001` (PC `www`, mobile `prdm.daisomall.co.kr`).
 
 ### Analytics
 

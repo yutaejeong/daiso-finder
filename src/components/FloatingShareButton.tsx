@@ -100,7 +100,7 @@ export function FloatingShareButton() {
   };
 
   // 장바구니는 이 브라우저에만 있어서 주소를 보내도 받는 사람에게는 빈 화면이다.
-  if (!mounted || pathname === "/cart") return null;
+  if (!mounted || pathname.startsWith("/cart")) return null;
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { SimplifiedProductInfo } from "@/app/api/products/types";
+import type { SimplifiedProductInfo } from "@/app/api/products/types";
 import { pdThumbSel } from "@/generated/daiso/client";
 
 /**

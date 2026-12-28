@@ -107,7 +107,8 @@ export default function AboutPage() {
           </li>
           <li>
             살 상품을 담아 두면 <Link href="/cart">장바구니</Link>에서 매장별로
-            모아, 층과 구역 순서대로 볼 수 있습니다.
+            모아, 층과 구역 순서대로 볼 수 있습니다. 다이소몰 장바구니에 담아 둔
+            상품도 <Link href="/cart/import">가져올 수 있습니다</Link>.
           </li>
         </ol>
       </section>

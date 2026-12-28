@@ -36,6 +36,9 @@ test("only the routes that call Daiso are limited", () => {
   });
   assert.deepEqual(rateLimitTarget("/api/branches/search"), { bucket: "branch" });
   assert.deepEqual(rateLimitTarget("/api/branches/10224"), { bucket: "branch" });
+  assert.deepEqual(rateLimitTarget("/api/cart-import"), {
+    bucket: "cart_import",
+  });
   assert.equal(rateLimitTarget("/api/popular/branches"), null);
   assert.equal(rateLimitTarget("/api/sandbox/products/1"), null);
   assert.equal(rateLimitTarget("/api/views"), null);
