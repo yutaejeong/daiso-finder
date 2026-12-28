@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 // 서브셋(@font-face + unicode-range)이라 화면에 나온 글자의 조각만 내려받는다.
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
+import { CartToast } from "@/components/CartToast";
 import { FloatingShareButton } from "@/components/FloatingShareButton";
 import { GoogleAnalytics } from "./GoogleAnalytics";
 import Provider from "./provider";
@@ -107,6 +108,7 @@ export default function RootLayout({
         <Provider>
           {children}
           <FloatingShareButton />
+          <CartToast />
         </Provider>
         <WebMCP />
         {GA_ID && <GoogleAnalytics gaId={GA_ID} />}

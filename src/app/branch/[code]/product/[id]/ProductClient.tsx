@@ -5,8 +5,9 @@ import {
   ProductDetailResponse,
   SimplifiedProductInfo,
 } from "@/app/api/products/types";
+import { AddToCartButton } from "@/components/AddToCartButton";
+import { AppHeader } from "@/components/AppHeader";
 import { AppShell } from "@/components/AppShell";
-import { SiteLogo } from "@/components/SiteLogo";
 import { ImageViewerDialog } from "@/components/ImageViewerDialog";
 import { DaisoMallLink } from "@/components/DaisoMallLink";
 import { ScrollArea } from "@/components/ScrollArea";
@@ -24,6 +25,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { trackEvent } from "@/lib/gtag";
 import { trackJourneyStep, trackProductFound } from "@/lib/journey";
+import { formatFloor } from "@/lib/shelf";
 import { sendViewBeacon } from "@/lib/viewBeacon";
 
 interface Props {
@@ -31,10 +33,6 @@ interface Props {
   productId: string;
   branch: SimplifiedBranch;
   product: SimplifiedProductInfo | null;
-}
-
-function formatFloor(stairNo: number) {
-  return stairNo < 0 ? `B${-stairNo}` : `${stairNo}F`;
 }
 
 export function ProductClient({ code, productId, branch, product }: Props) {
@@ -149,7 +147,7 @@ export function ProductClient({ code, productId, branch, product }: Props) {
           minHeight: 0,
         })}
       >
-        <SiteLogo spaced />
+        <AppHeader />
 
         <Link
           href={`/branch/${code}`}
@@ -458,6 +456,25 @@ export function ProductClient({ code, productId, branch, product }: Props) {
                 )}
               </div>
             </div>
+
+            {/* 위치까지 알아야 담을 수 있다. 품절이거나 조회에 실패하면 감춘다. */}
+            {product && !isError && !isOutOfStock && (
+              <AddToCartButton
+                source="detail"
+                disabled={data === undefined}
+                item={{
+                  productId,
+                  branchCode: code,
+                  branchName: branch.name,
+                  name: product.name,
+                  price: product.price,
+                  image: product.image,
+                  stairNo,
+                  zoneNo,
+                }}
+                className="w-100"
+              />
+            )}
 
             {isOutOfStock && (
               <div

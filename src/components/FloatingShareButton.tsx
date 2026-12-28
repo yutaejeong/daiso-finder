@@ -3,9 +3,11 @@
 import { trackEvent } from "@/lib/gtag";
 import { css } from "@styled-system/css";
 import { IconCheck, IconShare3 } from "@tabler/icons-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export function FloatingShareButton() {
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -97,7 +99,8 @@ export function FloatingShareButton() {
     }
   };
 
-  if (!mounted) return null;
+  // 장바구니는 이 브라우저에만 있어서 주소를 보내도 받는 사람에게는 빈 화면이다.
+  if (!mounted || pathname === "/cart") return null;
 
   return (
     <>

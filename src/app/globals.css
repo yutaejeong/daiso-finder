@@ -26,6 +26,8 @@
     --brand-ring: rgb(196 0 47 / 0.28);
     --ok: #166534;
     --danger: #b42318;
+    /* 즐겨찾기 별. 흰 바탕에서 아이콘 대비 3:1 을 넘는 노랑. */
+    --star: #b7791f;
 
     --radius-sm: 10px;
     --radius: 14px;
@@ -366,11 +368,100 @@
     -webkit-user-drag: none;
   }
 
+  /* 앱 화면의 맨 윗줄(AppHeader). 높이를 로고와 같은 32px 로 묶어 로고 자리가
+     다른 화면과 어긋나지 않게 한다. */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    height: 32px;
+    margin-bottom: 16px;
+  }
+
+  .cart-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
+    color: var(--ink-2);
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: var(--shadow-1);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  /* 보이는 크기는 로고 높이에 맞추되, 누르는 영역은 아래 여백까지 넓힌다. */
+  .cart-link::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -12px;
+  }
+
+  .cart-link__count {
+    min-width: 18px;
+    padding: 0 5px;
+    color: #ffffff;
+    background-color: var(--brand);
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 두세 개 중 하나를 고르는 보기 전환. 안의 라디오 버튼은 .sr-only 로 감춘다. */
+  .segmented {
+    display: flex;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 3px;
+    background-color: var(--line);
+    border: 0;
+    border-radius: var(--radius);
+  }
+
+  .segmented label {
+    position: relative;
+    flex: 1 1 0;
+    cursor: pointer;
+  }
+
+  .segmented label > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    color: var(--ink-2);
+    border-radius: 11px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .segmented input:checked + span {
+    color: var(--ink);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-1);
+  }
+
+  .segmented input:focus-visible + span {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+
   .site-logo--spaced {
     margin-bottom: 16px;
   }
 
-  /* 홈의 최근 본 매장 칩 줄 자리. 칩(34px) + 위아래 여백(4px×2) + 아래 간격(12px).
+  /* 홈의 즐겨찾는·최근 본 매장 칩 줄(BranchChips) 자리. 칩(34px) + 위아래 여백(4px×2) + 아래 간격(12px).
      <html data-recent-branches> 는 src/lib/recentBranches.ts 의 인라인 스크립트가
      첫 페인트 전에 단다. 칩 줄 높이가 바뀌면 이 값도 같이 바꾼다. */
   .recent-branches-slot {

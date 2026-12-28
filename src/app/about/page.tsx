@@ -105,6 +105,10 @@ export default function AboutPage() {
             상품을 선택하면 진열 층과 구역, 그리고 재고가 있는 주변 매장을
             확인할 수 있습니다.
           </li>
+          <li>
+            살 상품을 담아 두면 <Link href="/cart">장바구니</Link>에서 매장별로
+            모아, 층과 구역 순서대로 볼 수 있습니다.
+          </li>
         </ol>
       </section>
 
@@ -116,6 +120,10 @@ export default function AboutPage() {
           <li>매장 안에서 상품명을 검색해 재고 수량과 가격 확인</li>
           <li>재고가 있는 상품의 진열 층(stairNo)과 구역(zoneNo) 안내</li>
           <li>현재 매장에 재고가 없을 때 재고가 있는 주변 매장 추천</li>
+          <li>
+            가입 없이 이 브라우저에 저장되는 장바구니와 즐겨찾는 매장(온라인
+            주문 기능은 아닙니다)
+          </li>
           <li>
             홈 화면에 설치해 앱처럼 쓸 수 있는 PWA 지원(
             <Link href="/install">설치 방법</Link>)
