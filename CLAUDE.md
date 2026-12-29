@@ -48,7 +48,9 @@ error tracking; keep new routes on the helper rather than hand-writing the `inst
 `/api/branches/*`, `/api/cart-import`) with the in-memory counters in `src/lib/rateLimit.ts`: per IP (4× for browser
 UAs, because Korean carriers share IPs over CGNAT) and, for non-browser clients, per product id
 across all IPs (the 2026-12-08 scraper rotated AWS IPs on one product). Over the limit it answers
-429 `rate_limited` before the route runs. `API_RATE_LIMIT=off` disables it. When Daiso's pre-auth
+429 `rate_limited` before the route runs. `API_RATE_LIMIT=off` disables it. `CLIENT_POLICIES` there gives
+a named all-day poller its own lower limit over a longer window, with a 429 body that tells its
+maintainer what to change. When Daiso's pre-auth
 fails, `daisoStock.ts` stops asking for `PRE_AUTH_FAILURE_COOLDOWN_MS`. See `docs/rate-limit.md`,
 which also has the Vercel Firewall rule to cut edge requests.
 

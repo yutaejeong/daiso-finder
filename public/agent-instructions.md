@@ -98,7 +98,8 @@ upstream Daiso service. Store codes `11199`, `10528`, `10962`; product ids `1019
 - Live endpoints are rate limited per client IP (30/min for product endpoints, 60/min for
   store endpoints) and to 20/min per product for automated clients. Over the limit you get
   429 `rate_limited` with `Retry-After`. Read `otherBranches` from one product detail call
-  instead of calling it once per store.
+  instead of calling it once per store. A client that polls heavily all day may get its own
+  lower limit; the `message` and `hint` of the 429 body then say what to change.
 - Cache store metadata; it changes rarely. Do not cache stock counts.
 - Content negotiation: send `Accept: text/markdown` to any HTML page for a Markdown
   representation of the same URL.
