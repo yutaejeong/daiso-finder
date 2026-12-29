@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BROWSER_IP_LIMIT_MULTIPLIER,
+  CLIENT_POLICIES,
   PER_IP_LIMITS,
   PER_PRODUCT_NON_BROWSER_LIMIT,
   RATE_LIMIT_WINDOW_MS,
   RateLimiter,
   clientIp,
+  clientPolicyFor,
   isBrowserUserAgent,
   rateLimitTarget,
   rateLimitedResponse,
@@ -128,5 +130,54 @@ test("429 body follows the shared error shape and carries Retry-After", async ()
   assert.equal(body.status, 429);
   for (const key of ["error", "message", "hint", "documentation"]) {
     assert.equal(typeof body[key], "string", key);
+  }
+});
+
+test("a client with its own policy is slowed over a longer window and told why", async () => {
+  const time = clock();
+  const limiter = new RateLimiter(time.now);
+  const userAgent = "DonghaeDaisoWatch/3.0";
+  const policy = clientPolicyFor(userAgent);
+  const detail = { bucket: "product_detail", productId: "1031244" };
+
+  // 상품·경로·IP 를 바꿔도 한 클라이언트로 센다.
+  for (let i = 0; i < policy.limit; i++) {
+    const target = i % 2 ? { bucket: "product_search" } : detail;
+    assert.equal(limiter.check(target, `3.0.0.${i}`, userAgent).allowed, true);
+  }
+  const blocked = limiter.check(detail, "3.0.0.250", userAgent);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.scope, "client");
+
+  // 분당 창이 지나도 풀리지 않고, 다른 클라이언트는 영향받지 않는다.
+  time.advance(RATE_LIMIT_WINDOW_MS);
+  assert.equal(limiter.check(detail, "3.0.0.1", userAgent).allowed, false);
+  assert.equal(limiter.check(detail, "3.0.0.1", "my-app/1.0").allowed, true);
+  assert.equal(limiter.check(detail, "3.0.0.1", CHROME).allowed, true);
+
+  const response = rateLimitedResponse(blocked);
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("retry-after"), "600");
+  const body = await response.json();
+  assert.equal(body.code, "rate_limited");
+  assert.equal(body.status, 429);
+  assert.match(body.message, /DonghaeDaisoWatch/);
+  assert.match(body.hint, /otherBranches/);
+  assert.match(body.hint, /agent-instructions\.md/);
+
+  time.advance(policy.windowMs);
+  assert.equal(limiter.check(detail, "3.0.0.1", userAgent).allowed, true);
+});
+
+test("client policies never match our own clients or browsers", () => {
+  assert.ok(CLIENT_POLICIES.length > 0);
+  for (const userAgent of [
+    CHROME,
+    "daiso-finder-cli/1.1.0 (+https://daiso-finder.kr)",
+    "daiso-finder-mcp (+https://daiso-finder.kr/developers)",
+    "node",
+    null,
+  ]) {
+    assert.equal(clientPolicyFor(userAgent), null, String(userAgent));
   }
 });

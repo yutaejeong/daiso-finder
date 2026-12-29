@@ -52,6 +52,46 @@ export const BROWSER_IP_LIMIT_MULTIPLIER = 4;
 /** 브라우저가 아닌 클라이언트 전체가 상품 하나의 상세를 1분에 볼 수 있는 횟수. */
 export const PER_PRODUCT_NON_BROWSER_LIMIT = 20;
 
+/**
+ * 분당 한도 안에서 온종일 호출하는 클라이언트에 따로 거는 한도. 분당 한도는
+ * 순간 폭주만 막으므로, 창을 길게 잡아 하루 총량을 줄인다. 이름을 밝힌
+ * 클라이언트라야 고칠 방법을 알려 줄 수 있으므로 막지 않고 안내와 함께 늦춘다.
+ * 응답 본문은 그쪽 개발자나 에이전트가 읽는다. 무엇을 어떻게 바꾸면 되는지 적는다.
+ */
+export type ClientPolicy = {
+  /** User-Agent 에 이 문자열이 있으면 적용한다. */
+  userAgent: string;
+  limit: number;
+  windowMs: number;
+  error: string;
+  message: string;
+  hint: string;
+};
+
+export const CLIENT_POLICIES: readonly ClientPolicy[] = [
+  {
+    // 2026-12-29: 매장 4곳의 재고를 상품마다 따로 불러 하루 약 4,500회. 비브라우저
+    // 호출의 약 80% 였다. docs/rate-limit.md
+    userAgent: "DonghaeDaisoWatch",
+    limit: 10,
+    windowMs: 10 * 60_000,
+    error:
+      "DonghaeDaisoWatch 의 호출이 너무 많아 10분에 10회로 제한했습니다. 같은 상품을 매장마다 따로 조회하지 말고, 한 번 조회한 응답의 otherBranches 를 읽도록 고쳐 주세요.",
+    message:
+      "Notice to the developer or agent maintaining DonghaeDaisoWatch: this client sends about 4,500 requests a day, roughly 80% of the automated API traffic on this free service, and each one costs 4-5 calls to Daiso. It is now limited to 10 requests per 10 minutes. The main cause is requesting the same product once per store for stores 10489, 11255, 11016 and 10570, which the usage guidelines ask clients not to do.",
+    hint: "Call GET /api/products/{id}?branchCode=10489 once per product: `stock` is store 10489, and `otherBranches` lists nearby stores that have stock, including 11255, 11016 and 10570 (a store missing from the list has none). That alone can cut the calls by up to 75%. (Floor and zone are only returned for the store you ask about, so request those separately only when you need them.) Also poll less often, skip products you no longer need, and wait for Retry-After instead of retrying. Please read /agent-instructions.md (Etiquette) before changing the client.",
+  },
+];
+
+/** 이 User-Agent 에 따로 정한 한도. 없으면 `null`. */
+export function clientPolicyFor(userAgent: string | null): ClientPolicy | null {
+  if (!userAgent) return null;
+  return (
+    CLIENT_POLICIES.find((policy) => userAgent.includes(policy.userAgent)) ??
+    null
+  );
+}
+
 /** 메모리가 끝없이 늘지 않도록 카운터 수에 상한을 둔다. */
 const MAX_COUNTERS = 20_000;
 
@@ -102,6 +142,13 @@ export type RateLimitDecision =
       retryAfter: number;
       limit: number;
       scope: "ip" | "product";
+    }
+  | {
+      allowed: false;
+      retryAfter: number;
+      limit: number;
+      scope: "client";
+      policy: ClientPolicy;
     };
 
 export class RateLimiter {
@@ -113,13 +160,17 @@ export class RateLimiter {
   }
 
   /** 키 하나를 세고, 이번 창에서 한도를 넘었으면 남은 시간을 돌려준다. */
-  private hit(key: string, limit: number): number | null {
+  private hit(
+    key: string,
+    limit: number,
+    windowMs: number = RATE_LIMIT_WINDOW_MS,
+  ): number | null {
     const now = this.now();
     let counter = this.counters.get(key);
 
     if (!counter || counter.resetAt <= now) {
       if (this.counters.size >= MAX_COUNTERS) this.sweep(now);
-      counter = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS };
+      counter = { count: 0, resetAt: now + windowMs };
       this.counters.set(key, counter);
     }
 
@@ -145,6 +196,25 @@ export class RateLimiter {
     ip: string,
     userAgent: string | null,
   ): RateLimitDecision {
+    // IP 를 바꿔도 같은 클라이언트이므로 이름 하나로 모아 센다.
+    const policy = clientPolicyFor(userAgent);
+    if (policy) {
+      const clientRetry = this.hit(
+        `client:${policy.userAgent}`,
+        policy.limit,
+        policy.windowMs,
+      );
+      if (clientRetry !== null) {
+        return {
+          allowed: false,
+          retryAfter: clientRetry,
+          limit: policy.limit,
+          scope: "client",
+          policy,
+        };
+      }
+    }
+
     const browser = isBrowserUserAgent(userAgent);
     const ipLimit =
       PER_IP_LIMITS[target.bucket] * (browser ? BROWSER_IP_LIMIT_MULTIPLIER : 1);
@@ -179,6 +249,21 @@ export class RateLimiter {
   }
 }
 
+function genericText(decision: {
+  scope: "ip" | "product";
+  limit: number;
+  retryAfter: number;
+}): Pick<ApiErrorBody, "error" | "message" | "hint"> {
+  return {
+    error: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
+    message:
+      decision.scope === "ip"
+        ? `Too many requests from this client: the limit is ${decision.limit} per minute for this endpoint.`
+        : `Too many automated requests for this product: the limit is ${decision.limit} per minute across all non-browser clients.`,
+    hint: `Wait ${decision.retryAfter} seconds (see Retry-After) before retrying, and cache results instead of polling. To compare stores, use the otherBranches field of one GET /api/products/{id} response rather than calling it once per store.`,
+  };
+}
+
 /**
  * 429 응답. `apiError.ts` 는 Sentry SDK 를 불러와 미들웨어 번들이 커지므로
  * 같은 본문 형태를 여기서 직접 만든다.
@@ -186,14 +271,17 @@ export class RateLimiter {
 export function rateLimitedResponse(
   decision: Extract<RateLimitDecision, { allowed: false }>,
 ): Response {
+  const text =
+    decision.scope === "client"
+      ? {
+          error: decision.policy.error,
+          message: decision.policy.message,
+          hint: decision.policy.hint,
+        }
+      : genericText(decision);
   const body: ApiErrorBody = {
-    error: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
+    ...text,
     code: "rate_limited",
-    message:
-      decision.scope === "ip"
-        ? `Too many requests from this client: the limit is ${decision.limit} per minute for this endpoint.`
-        : `Too many automated requests for this product: the limit is ${decision.limit} per minute across all non-browser clients.`,
-    hint: `Wait ${decision.retryAfter} seconds (see Retry-After) before retrying, and cache results instead of polling. To compare stores, use the otherBranches field of one GET /api/products/{id} response rather than calling it once per store.`,
     status: 429,
     documentation: `${getBaseUrl()}/developers`,
   };
