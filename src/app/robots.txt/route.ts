@@ -11,11 +11,14 @@ Allow: /api/openapi.yaml
 Allow: /api/sandbox
 Allow: /api/mcp`;
 
+  // Crawl-delay: 크롤러가 매장 페이지를 몇 분 만에 몰아서 가져가지 않게 한다.
+  // 표준은 아니라서 지키는 크롤러(ClaudeBot, Bing 등)에만 듣는다.
   const body = `User-agent: *
 Allow: /
 ${allowedApiPaths}
 Disallow: /api/
 Disallow: /monitoring
+Crawl-delay: 1
 
 User-agent: GPTBot
 Allow: /

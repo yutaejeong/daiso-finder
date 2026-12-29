@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { methodNotAllowed } from "@/lib/apiError";
+import { apiErrorResponse, methodNotAllowed } from "@/lib/apiError";
 import {
   MCP_SELF_FETCH_USER_AGENT,
   MCP_TOOLS as TOOLS,
@@ -310,43 +310,20 @@ export function GET(request: NextRequest) {
     });
   }
 
-  // Streamable HTTP 의 서버→클라이언트 스트림. 서버가 먼저 보낼 메시지가
-  // 없으므로 keep-alive 주석만 흘리고 클라이언트가 끊으면 정리한다.
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(encoder.encode(": mcp stream open\n\n"));
-
-      const interval = setInterval(() => {
-        try {
-          controller.enqueue(encoder.encode(": ping\n\n"));
-        } catch {
-          clearInterval(interval);
-        }
-      }, 15000);
-
-      const close = () => {
-        clearInterval(interval);
-        try {
-          controller.close();
-        } catch {
-          // 이미 닫힌 스트림
-        }
-      };
-
-      request.signal.addEventListener("abort", close);
-      // 서버리스 실행 시간을 묶어두지 않도록 상한을 둔다.
-      setTimeout(close, 60000);
-    },
-  });
-
-  return new NextResponse(stream, {
+  // 서버가 먼저 보낼 메시지가 없으므로 서버→클라이언트 스트림을 열지 않는다.
+  // MCP 스펙은 이럴 때 405 로 답하라고 하고, 클라이언트는 POST 만으로 계속 쓴다.
+  // 예전처럼 스트림을 열어 두고 60초 뒤에 끊으면 클라이언트가 곧바로 다시 붙어
+  // 연결마다 함수가 쉬지 않고 돈다(2026-12-28~29, docs/rate-limit.md).
+  return apiErrorResponse({
+    status: 405,
+    code: "method_not_allowed",
+    error: "지원하지 않는 요청 방식입니다.",
+    message:
+      "This MCP server has no server-initiated messages, so it does not offer an SSE stream on GET.",
+    hint: "Send JSON-RPC messages with POST. For server metadata, send GET without text/event-stream in Accept.",
     headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-store, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
       ...CORS_HEADERS,
+      Allow: "POST, DELETE, OPTIONS",
       "MCP-Protocol-Version": LATEST_PROTOCOL_VERSION,
     },
   });

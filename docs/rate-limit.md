@@ -55,3 +55,17 @@
 
 주의: User Agent 가 `node` 이거나 AS Number 가 Amazon(16509, 14618)인 요청을 통째로 `Deny` 하면
 1.1.0 이전 `daiso-finder-cli` 사용자가 함께 막힌다. Deny 대신 Rate Limit 을 쓴다.
+
+## 함수 호출 급증 (2026-12-29)
+
+Vercel 이 `Function invocation volume spike` 를 알렸다. Sentry 트레이스(표본 10% 추정치)로 본 원인은 둘이다.
+
+| 원인 | 규모 | 조치 |
+|---|---|---|
+| ClaudeBot 이 사이트맵의 매장 페이지를 한꺼번에 크롤링. `/branch/[code]` 가 요청마다 렌더링됐다 | 19:49~19:54 KST 에 약 1,800건, 최대 분당 약 650건 | 매장 페이지 ISR(7일), 사이트맵 매장 항목의 `lastmod` 제거, robots.txt `Crawl-delay: 1` |
+| `GET /api/mcp` 가 SSE 스트림을 열고 60초 뒤 끊어 `codex-mcp-client` 가 끝없이 재연결 | 12-28 부터 하루 약 1만 3천 건(평소의 약 10배), 건당 60초 | SSE GET 에 405(MCP 스펙의 "스트림 없음") |
+
+페이지 요청마다 돌던 미들웨어도 `Accept: text/markdown` 일 때만 돌게 했다(`has` 조건).
+
+- ISR 캐시는 배포하면 비므로 배포 직후 첫 크롤링은 매장마다 함수를 한 번씩 부른다.
+- `Crawl-delay` 는 지키는 크롤러에만 듣는다. 안 지키는 크롤러가 문제면 Vercel Firewall 에서 막는다.

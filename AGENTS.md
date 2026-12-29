@@ -49,6 +49,8 @@ a test asserts they stay in sync.
 - `src/lib/mcpTools.ts` holds the MCP tool definitions shared by `/api/mcp`,
   `/.well-known/mcp.json` and `/.well-known/mcp/server-card.json`. `/api/mcp` speaks
   JSON-RPC 2.0 over Streamable HTTP (JSON by default, SSE for clients that only accept it).
+  GET with `Accept: text/event-stream` answers 405 (the spec's "no server stream"). Do not open a
+  stream there: one that closed after 60 s made Codex reconnect forever, ~13k invocations a day.
 - `src/lib/jsonLd.ts` builds the homepage Organization/WebSite/WebApplication graph.
 - `src/middleware.ts` serves a Markdown representation of any HTML page for
   `Accept: text/markdown` and merges `Accept` into `Vary`. Because Next.js overwrites

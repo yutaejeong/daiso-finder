@@ -5,11 +5,32 @@ import { branchSearchKeywords, popularBranches } from "@/lib/seoBranches";
 import { getBaseUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { BranchClient } from "./BranchClient";
 
-async function getBranch(code: string): Promise<SimplifiedBranch | null> {
-  return fetchBranchByCode(code);
+/**
+ * 매장 페이지는 ISR 이다. 사이트맵에 매장이 1,800개쯤 있어 크롤러 하나가 훑고
+ * 가면 그 수만큼 함수가 돌았다(2026-12-29 Vercel 호출 급증 경보). 매장 이름·주소·
+ * 영업시간은 거의 바뀌지 않으므로 일주일 동안 CDN 캐시가 답하게 한다.
+ */
+export const revalidate = 604800;
+
+/**
+ * 빌드 때는 하나도 만들지 않고 첫 요청 때 만든다. 이 함수가 없으면 Next 14 는
+ * 동적 경로를 캐시하지 않고 요청마다 렌더링한다.
+ */
+export function generateStaticParams() {
+  return [];
 }
+
+/**
+ * 메타데이터와 본문이 같은 조회 결과를 쓴다. 따로 부르면 메타데이터 쪽만 실패했을
+ * 때 이름 없는 제목과 noindex 가 캐시에 남는다. 함께 실패하면 렌더링이 오류로
+ * 끝나고, 오류는 캐시되지 않는다.
+ */
+const getBranch = cache(
+  (code: string): Promise<SimplifiedBranch | null> => fetchBranchByCode(code),
+);
 
 function getBranchSeo(code: string, branch: SimplifiedBranch | null) {
   const popularBranch = popularBranches.find((item) => item.code === code);

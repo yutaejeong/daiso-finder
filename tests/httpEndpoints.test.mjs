@@ -304,6 +304,20 @@ test("MCP endpoint speaks Streamable HTTP JSON-RPC", options, async () => {
   assert.match(sseBody, /^event: message$/m);
   assert.equal(JSON.parse(sseBody.split("data: ")[1]).id, 3);
 
+  // 서버→클라이언트 스트림은 없다. 열어 두면 클라이언트가 끝없이 재연결한다.
+  for (const accept of [
+    "text/event-stream",
+    "text/event-stream, application/json",
+  ]) {
+    const stream = await fetch(url("/api/mcp"), { headers: { Accept: accept } });
+    assert.equal(stream.status, 405, accept);
+    assert.match(stream.headers.get("allow"), /POST/);
+    assert.equal((await stream.json()).code, "method_not_allowed");
+  }
+  const metadata = await getJson("/api/mcp");
+  assert.equal(metadata.response.status, 200);
+  assert.ok(metadata.body.tools.length > 0);
+
   const malformed = await fetch(url("/api/mcp"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -388,5 +402,10 @@ test(
     for (const path of ["/developers", "/about", "/contact", "/privacy"]) {
       assert.ok(xml.includes(path), `sitemap is missing ${path}`);
     }
+
+    // 배포할 때마다 매장 전체가 바뀐 것처럼 보이면 크롤러가 모두 다시 가져간다.
+    const branch = xml.match(/<url>\s*<loc>[^<]*\/branch\/[\s\S]*?<\/url>/)?.[0];
+    assert.ok(branch, "sitemap lists no stores");
+    assert.doesNotMatch(branch, /<lastmod>/);
   },
 );
