@@ -64,6 +64,8 @@ a test asserts they stay in sync.
 - `src/lib/mcpTools.ts` holds the MCP tool definitions shared by `/api/mcp`,
   `/.well-known/mcp.json` and `/.well-known/mcp/server-card.json`. `/api/mcp` speaks
   JSON-RPC 2.0 over Streamable HTTP (JSON by default, SSE for clients that only accept it).
+  GET with `Accept: text/event-stream` answers 405 (the spec's "no server stream"). Do not open a
+  stream there: one that closed after 60 s made Codex reconnect forever, ~13k invocations a day.
 - `src/lib/jsonLd.ts` builds the homepage Organization/WebSite/WebApplication graph.
 - `src/middleware.ts` serves a Markdown representation of any HTML page for
   `Accept: text/markdown` by rewriting to `src/app/md/route.ts`, which sets its own
@@ -117,6 +119,13 @@ Two things keep that working:
   `src/lib/recentBranches.ts`) flags `<html data-recent-branches>` before first paint, and
   `.recent-branches-slot:empty` reserves the row's 54 px. If the chip row's height changes,
   change that number too. `<html>` has `suppressHydrationWarning` for this attribute.
+
+`/branch/[code]` is ISR too (`revalidate` 7 days, empty `generateStaticParams`), because crawlers
+walk all ~1,800 stores in the sitemap within minutes. `pnpm build` should list it as `●`. Reading
+`searchParams`, `headers()` or `cookies()` there turns it back into one invocation per request.
+The middleware's page matcher only fires for `Accept: text/markdown` (`has`), so cached pages
+skip it, and store entries in the sitemap carry no `lastmod` (it was the build time, so every deploy
+told crawlers that every store had changed). See `docs/rate-limit.md`.
 
 ### Layout shells and browser behaviour
 

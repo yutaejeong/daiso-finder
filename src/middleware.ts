@@ -110,7 +110,13 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next|md|monitoring|favicon|manifest|sitemap|robots|\\.well-known|.*\\..*).*)",
+    // 페이지에서는 Markdown 을 요청할 때만 할 일이 있다. 조건 없이 잡으면 캐시된
+    // 페이지에도 요청마다 미들웨어가 돈다.
+    {
+      source:
+        "/((?!api|_next|md|monitoring|favicon|manifest|sitemap|robots|\\.well-known|.*\\..*).*)",
+      has: [{ type: "header", key: "accept", value: ".*text/markdown.*" }],
+    },
     // 앱인토스 미니앱이 부르는 API 만. 나머지 /api 경로는 위 함수가 그대로 통과시킨다.
     "/api/branches/:path*",
     "/api/products/:path*",

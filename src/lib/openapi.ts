@@ -499,7 +499,7 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
           tags: ["meta"],
           summary: "MCP server metadata",
           description:
-            "Returns Model Context Protocol server metadata and the tool list. With `Accept: text/event-stream` it opens the Streamable HTTP server-to-client SSE stream instead.",
+            "Returns Model Context Protocol server metadata and the tool list. The server has no server-initiated messages, so a GET whose `Accept` includes `text/event-stream` answers 405, as the Streamable HTTP transport specifies; send JSON-RPC messages with POST.",
           responses: {
             "200": {
               description: "MCP server metadata",
@@ -507,8 +507,14 @@ export function buildOpenApiDocument(baseUrl: string): JsonObject {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/McpServerInfo" },
                 },
-                "text/event-stream": {
-                  schema: { type: "string" },
+              },
+            },
+            "405": {
+              description:
+                "The server does not offer an SSE stream on GET",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Error" },
                 },
               },
             },
