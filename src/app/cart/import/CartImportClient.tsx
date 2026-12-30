@@ -5,7 +5,7 @@ import { IconArrowLeft, IconPhotoX } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ImageWithFallback } from "@/components/ImageWithFallback";
 import { ScrollArea } from "@/components/ScrollArea";
 import { SiteLogo } from "@/components/SiteLogo";
@@ -17,10 +17,8 @@ import {
   type CartImportResponse,
   IMPORT_CHUNK_SIZE,
   MAX_IMPORT_ITEMS,
-  type MallCartItem,
   chunk,
   mergeImportedItems,
-  parseImportHash,
 } from "@/lib/mallCart";
 import { PRODUCT_SEARCH_CACHE } from "@/lib/queryCache";
 import { formatFloor } from "@/lib/shelf";
@@ -55,12 +53,10 @@ const noteClass = css({
 
 function ProductRow({
   product,
-  quantity,
   checked,
   onToggle,
 }: {
   product: CartImportProduct;
-  quantity: number | null;
   checked: boolean;
   onToggle: () => void;
 }) {
@@ -147,7 +143,7 @@ function ProductRow({
           >
             {product.name === null
               ? "상품 정보를 찾지 못했어요"
-              : `${product.price.toLocaleString()}원 · ${quantity ?? 1}개`}
+              : `${product.price.toLocaleString()}원`}
           </span>
           {available && (
             <span
@@ -174,13 +170,11 @@ function ProductRow({
 function ProductSection({
   title,
   products,
-  items,
   excluded,
   onToggle,
 }: {
   title: string;
   products: CartImportProduct[];
-  items: MallCartItem[];
   excluded: string[];
   onToggle: (id: string) => void;
 }) {
@@ -205,10 +199,6 @@ function ProductSection({
           <ProductRow
             key={product.id}
             product={product}
-            quantity={
-              items.find(({ productId }) => productId === product.id)
-                ?.quantity ?? null
-            }
             checked={!excluded.includes(product.id)}
             onToggle={() => onToggle(product.id)}
           />
@@ -220,32 +210,18 @@ function ProductSection({
 
 export function CartImportClient() {
   const router = useRouter();
-  const [items, setItems] = useState<MallCartItem[]>([]);
+  const [ids, setIds] = useState<string[]>([]);
   const [isTruncated, setIsTruncated] = useState(false);
   const [branch, setBranch] = useState<FavoriteBranch | null>(null);
   const [excluded, setExcluded] = useState<string[]>([]);
 
-  const load = (found: MallCartItem[], method: "bookmark" | "paste") => {
-    setItems(found.slice(0, MAX_IMPORT_ITEMS));
+  const load = (found: string[]) => {
+    setIds(found.slice(0, MAX_IMPORT_ITEMS));
     setIsTruncated(found.length > MAX_IMPORT_ITEMS);
     setExcluded([]);
-    trackEvent("mall_cart_load", { method, item_count: found.length });
+    trackEvent("mall_cart_load", { item_count: found.length });
   };
 
-  // 북마크가 넘긴 목록. 읽은 뒤 주소에서 지워 새로고침·공유에 남지 않게 한다.
-  useEffect(() => {
-    const readHash = () => {
-      const found = parseImportHash(window.location.hash);
-      if (found.length === 0) return;
-      window.history.replaceState(null, "", window.location.pathname);
-      load(found, "bookmark");
-    };
-    readHash();
-    window.addEventListener("hashchange", readHash);
-    return () => window.removeEventListener("hashchange", readHash);
-  }, []);
-
-  const ids = items.map(({ productId }) => productId);
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ["cart-import", branch?.code, ids],
     enabled: branch !== null && ids.length > 0,
@@ -281,9 +257,6 @@ export function CartImportClient() {
           image: product.image,
           stairNo: product.stairNo,
           zoneNo: product.zoneNo,
-          quantity:
-            items.find(({ productId }) => productId === product.id)?.quantity ??
-            null,
         })),
       ),
     );
@@ -321,8 +294,8 @@ export function CartImportClient() {
       </h1>
 
       <ScrollArea viewportClassName={css({ gap: "16px" })}>
-        {items.length === 0 ? (
-          <ImportGuide onPaste={(found) => load(found, "paste")} />
+        {ids.length === 0 ? (
+          <ImportGuide onPaste={load} />
         ) : (
           <>
             <div
@@ -335,11 +308,11 @@ export function CartImportClient() {
               })}
             >
               <p className={css({ margin: 0, fontWeight: 700 })}>
-                다이소몰에서 상품 {items.length}개를 찾았어요
+                다이소몰에서 상품 {ids.length}개를 찾았어요
               </p>
               <button
                 type="button"
-                onClick={() => setItems([])}
+                onClick={() => setIds([])}
                 className={`btn ${css({ minHeight: "36px", fontSize: "0.8125rem" })}`}
               >
                 다시 가져오기
@@ -377,7 +350,6 @@ export function CartImportClient() {
                 <ProductSection
                   title="살 수 있는 상품"
                   products={available}
-                  items={items}
                   excluded={excluded}
                   onToggle={(id) =>
                     setExcluded((prev) =>
@@ -390,7 +362,6 @@ export function CartImportClient() {
                 <ProductSection
                   title="이 매장에 없는 상품"
                   products={unavailable}
-                  items={items}
                   excluded={excluded}
                   onToggle={() => {}}
                 />
@@ -400,7 +371,7 @@ export function CartImportClient() {
         )}
       </ScrollArea>
 
-      {items.length > 0 && available.length > 0 && !isFetching && (
+      {ids.length > 0 && available.length > 0 && !isFetching && (
         <div
           className={css({
             flexShrink: 0,

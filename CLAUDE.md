@@ -235,22 +235,19 @@ Both live only in localStorage (there are no accounts) and never reach the serve
 ### Daiso Mall cart import
 
 `/cart/import` (`src/lib/mallCart.ts`, tested in `tests/mallCart.test.mjs`). Daiso Mall has no OAuth or
-cart sharing, and its API only allows its own origin over CORS, so the visitor's own browser hands
-over the cart. Never ask for a mall login, cookie or member number, and never proxy a mall session.
+cart sharing, and its API only allows its own origin over CORS, so the visitor copies the
+cart page and pastes it. Never ask for a mall login, cookie or member number, and never proxy a mall
+session.
 
-- **Bookmarklet** (`buildImportBookmarklet`): run on the mall's cart page, it walks the Nuxt 2 component
-  tree from `window.$nuxt`, collects `spbkList` rows that have a cart number (`spbkNo`; recommended
-  products do not), and opens `/cart/import#items=<pdNo>x<qty>,…`. The hash never reaches the server and
-  is removed from the address on load. It reads only the cart tab on screen (delivery/pickup).
+- A bookmarklet version was removed on 2026-12-30 because it was not workable in practice. Do not bring
+  it back.
 - **Paste** (`parsePastedCart`): product numbers come from the copied HTML. PC cart links carry
   `dlvChip`; mobile cart rows have no link, so the number is read from the image file name.
-- Only product numbers and quantities are accepted, because anyone can craft the hash. Names, prices
-  and images are looked up again by number.
+- Only product numbers are taken; the quantity is unknown. Names, prices and images are looked up by
+  number.
 - Daiso has no batch product-info call, so one `/api/cart-import` request of 10 products costs up to 22
   Daiso calls. The screen caps an import at 50 products and sends the chunks one at a time.
-- Importing again sets the mall's quantity instead of adding to it (`mergeImportedItems`).
-- If the bookmarklet stops finding products, the mall front end changed: check `spbkList`/`spbkNo` in
-  the chunk for `/or/orc/SCR_ORC_0001` (PC `www`, mobile `prdm.daisomall.co.kr`).
+- New lines get quantity 1. Importing again keeps the quantity already in the cart (`mergeImportedItems`).
 
 ### Analytics
 

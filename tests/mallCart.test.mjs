@@ -1,101 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import vm from "node:vm";
 import {
-  buildImportBookmarklet,
   chunk,
   isProductId,
   mergeImportedItems,
-  parseImportHash,
   parsePastedCart,
 } from "@/lib/mallCart";
 import { GET } from "@/app/api/cart-import/route";
 import { resetPreAuthCache } from "@/lib/daisoStock";
 
-/** 다이소몰 화면을 흉내 낸 전역에서 북마크를 누른다. */
-function runBookmarklet($nuxt, hostname = "www.daisomall.co.kr") {
-  const alerts = [];
-  const location = { hostname, href: "" };
-  const code = decodeURIComponent(
-    buildImportBookmarklet("https://www.daiso-finder.kr").replace(
-      /^javascript:/,
-      "",
-    ),
-  );
-  vm.runInNewContext(code, {
-    location,
-    alert: (message) => alerts.push(message),
-    window: { $nuxt },
-  });
-  return { href: location.href, alerts };
-}
-
-const row = (spbkNo, pdNo, spbkQy, extra = {}) => ({
-  spbkNo,
-  pdNo,
-  spbkQy,
-  ...extra,
-});
-
-test("the bookmarklet hands over only product numbers and quantities", () => {
-  const shared = row(1, "1019373", 2, { exhPdNm: "이름", mbMngNo: "M1" });
-  const { href, alerts } = runBookmarklet({
-    $children: [
-      {
-        spbkList: [shared, row(2, "1031244", "3")],
-        // 같은 줄이 목록과 상품 컴포넌트 양쪽에 있어도 한 번만 센다.
-        $children: [{ item: shared, $children: [] }],
-      },
-      // 추천 상품에는 장바구니 번호가 없다.
-      { item: { pdNo: "9999999" } },
-    ],
-  });
-  assert.deepEqual(alerts, []);
-  assert.equal(
-    href,
-    "https://www.daiso-finder.kr/cart/import#items=1019373x2,1031244x3",
-  );
-  assert.deepEqual(parseImportHash(new URL(href).hash), [
-    { productId: "1019373", quantity: 2 },
-    { productId: "1031244", quantity: 3 },
-  ]);
-});
-
-test("a box product uses the number its cart link uses", () => {
-  const { href } = runBookmarklet({
-    spbkList: [
-      row(1, "1000001", 12, { spbkPkgYn: "Y", grpPdNo: "1019373" }),
-    ],
-  });
-  assert.match(href, /#items=1019373x12$/);
-});
-
-test("the bookmarklet explains itself instead of navigating", () => {
-  for (const result of [
-    runBookmarklet({ $children: [] }),
-    runBookmarklet(undefined),
-    runBookmarklet({ spbkList: [row(1, "1019373", 1)] }, "daisomall.co.kr.evil.test"),
-  ]) {
-    assert.equal(result.href, "");
-    assert.equal(result.alerts.length, 1);
-  }
-});
-
-test("the hash is parsed defensively", () => {
-  assert.deepEqual(parseImportHash(""), []);
-  assert.deepEqual(parseImportHash("#other=1"), []);
-  assert.deepEqual(
-    parseImportHash("#items=1019373x1,<b>x1,12x1,1031244,1019373x2,1031244x0"),
-    [
-      // 택배·픽업 탭에 나뉜 같은 상품은 더한다.
-      { productId: "1019373", quantity: 3 },
-      { productId: "1031244", quantity: 1 },
-    ],
-  );
-  assert.equal(parseImportHash("#items=1019373x99999")[0].quantity, 99);
-});
-
-const ids = (items) => items.map(({ productId }) => productId);
 const image = (id) =>
   `<img src="https://cdn.daisomall.co.kr/file/PD/20231130/2lhAobMpY0XbJQJ2Xc1J${id}_00_002lhAobMpY0XbJQJ2Xc1J.jpg/dims/resize/300">`;
 
@@ -105,8 +18,8 @@ test("a PC paste keeps the cart rows and drops recommendations", () => {
     <a href="https://www.daisomall.co.kr/pd/pdr/SCR_PDR_0001?dlvChip=01&amp;pdNo=1031244">이름</a>
     <a href="https://www.daisomall.co.kr/pd/pdr/SCR_PDR_0001?pdNo=1055555">${image("1055555")}</a>`;
   assert.deepEqual(parsePastedCart("이름 2,000원", html), [
-    { productId: "1019373", quantity: null },
-    { productId: "1031244", quantity: null },
+    "1019373",
+    "1031244",
   ]);
 });
 
@@ -114,19 +27,17 @@ test("a mobile paste falls back to the product images", () => {
   const html = `
     <a href="https://prdm.daisomall.co.kr/or/orc/SCR_ORC_0001">${image("1019373")}</a>
     <a href="https://prdm.daisomall.co.kr/pd/pdl/SCR_PDL_0001?pdNo=1055555">${image("1055555")}</a>`;
-  assert.deepEqual(ids(parsePastedCart("", html)), ["1019373"]);
+  assert.deepEqual(parsePastedCart("", html), ["1019373"]);
 });
 
 test("product links and bare product numbers work as plain text", () => {
   assert.deepEqual(
-    ids(
-      parsePastedCart(
-        "https://www.daisomall.co.kr/pd/pdr/SCR_PDR_0001?pdNo=1019373\nhttps://prdm.daisomall.co.kr/pd/pdl/SCR_PDL_0001?pdNo=1031244&recmYn=N",
-      ),
+    parsePastedCart(
+      "https://www.daisomall.co.kr/pd/pdr/SCR_PDR_0001?pdNo=1019373\nhttps://prdm.daisomall.co.kr/pd/pdl/SCR_PDL_0001?pdNo=1031244&recmYn=N",
     ),
     ["1019373", "1031244"],
   );
-  assert.deepEqual(ids(parsePastedCart("1019373, 1031244 1019373")), [
+  assert.deepEqual(parsePastedCart("1019373, 1031244 1019373"), [
     "1019373",
     "1031244",
   ]);
@@ -146,23 +57,23 @@ const cartItem = (productId, quantity, extra = {}) => ({
   ...extra,
 });
 
-test("importing twice does not pile up quantities", () => {
+test("importing keeps the quantity already in the cart", () => {
   const cart = [
     cartItem("1", 5),
     cartItem("2", 4),
     cartItem("1", 7, { branchCode: "B" }),
   ];
   const imported = [
-    cartItem("3", null),
-    cartItem("1", 2, { price: 2000 }),
-    cartItem("2", null),
+    cartItem("3"),
+    cartItem("1", undefined, { price: 2000 }),
+    cartItem("2"),
   ];
   const once = mergeImportedItems(cart, imported);
   assert.deepEqual(
     once.map((item) => [item.branchCode, item.productId, item.quantity]),
     [
       ["A", "3", 1],
-      ["A", "1", 2],
+      ["A", "1", 5],
       ["A", "2", 4],
       ["B", "1", 7],
     ],
