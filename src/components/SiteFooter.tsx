@@ -25,7 +25,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
         <ul className="site-footer__links">
           {footerLinks.map((link) => (
             <li key={link.href}>
-              <Link href={link.href}>{link.label}</Link>
+              <Link href={link.href} prefetch={false}>{link.label}</Link>
             </li>
           ))}
         </ul>

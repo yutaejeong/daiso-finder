@@ -123,7 +123,7 @@ const nextConfig = {
       // 304 도 CDN 요청 수로 센다(docs/vercel-cost.md). 아이콘은 내용이 바뀌면 최대
       // 일주일 늦게 보인다.
       {
-        source: "/:file(.*icon.*\\.png|logo\\.svg)",
+        source: "/:file(.*icon.*\\.png|favicon\\.ico|logo\\.svg)",
         headers: [
           { key: "Cache-Control", value: "public, max-age=604800" },
         ],

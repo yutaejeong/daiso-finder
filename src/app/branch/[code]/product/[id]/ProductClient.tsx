@@ -150,7 +150,7 @@ export function ProductClient({ code, productId, branch, product }: Props) {
         <AppHeader />
 
         <Link
-          href={`/branch/${code}`}
+          href={`/branch/${code}`} prefetch={false}
           className={css({
             display: "inline-flex",
             alignItems: "center",

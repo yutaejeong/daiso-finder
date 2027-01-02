@@ -25,7 +25,7 @@ export function SiteHeader() {
           {navLinks.map((link) => (
             <Link
               key={link.href}
-              href={link.href}
+              href={link.href} prefetch={false}
               className="site-header__link"
               aria-current={pathname === link.href ? "page" : undefined}
             >

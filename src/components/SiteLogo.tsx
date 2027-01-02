@@ -14,7 +14,7 @@ import { SITE_NAME } from "@/lib/site";
 export function SiteLogo({ spaced = false }: { spaced?: boolean }) {
   return (
     <Link
-      href="/"
+      href="/" prefetch={false}
       aria-label={`${SITE_NAME} 홈으로 이동`}
       className={spaced ? "site-logo site-logo--spaced" : "site-logo"}
     >

@@ -68,7 +68,7 @@ export function CartToast() {
           />
           <span>장바구니에 담았어요</span>
           <Link
-            href="/cart"
+            href="/cart" prefetch={false}
             onClick={() => {
               trackEvent("cart_open", { source: "toast" });
               setShownAt(0);
