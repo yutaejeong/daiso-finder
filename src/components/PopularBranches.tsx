@@ -48,6 +48,7 @@ export function PopularBranches({ branches }: Props) {
         {branches.map((branch, index) => (
           <Link
             href={`/branch/${branch.code}`}
+            prefetch={false}
             className="card"
             key={branch.code}
             onClick={() =>

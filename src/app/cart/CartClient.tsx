@@ -163,6 +163,7 @@ function CartRow({
         )}
         <Link
           href={`/branch/${item.branchCode}/product/${item.productId}`}
+          prefetch={false}
           onClick={() =>
             trackEvent("cart_item_click", {
               branch_code: item.branchCode,
@@ -445,7 +446,9 @@ export function CartClient() {
                           wordBreak: "keep-all",
                         })}
                       >
-                        <Link href={`/branch/${group.code}`}>{group.name}</Link>
+                        <Link href={`/branch/${group.code}`} prefetch={false}>
+                          {group.name}
+                        </Link>
                       </h2>
                       <p
                         className={css({

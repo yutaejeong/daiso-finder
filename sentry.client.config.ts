@@ -15,4 +15,9 @@ Sentry.init({
   // 브라우저가 끼워 넣은 스크립트에서 난 오류는 받지 않는다. 서버 쪽 프레임은
   // `/_next/` 경로가 아니므로 이 옵션은 브라우저 설정에만 둔다.
   allowUrls: CLIENT_ALLOW_URLS,
+  // 세션 집계(Release Health)는 페이지를 열거나 옮길 때마다 `/monitoring` 요청을
+  // 하나씩 보내 CDN 요청 수를 늘린다. 방문 집계는 GA4 가 하므로 끈다. 오류와
+  // 트레이스는 그대로 올라간다(docs/vercel-cost.md).
+  integrations: (defaults) =>
+    defaults.filter((integration) => integration.name !== "BrowserSession"),
 });

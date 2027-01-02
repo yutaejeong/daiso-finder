@@ -55,6 +55,7 @@ export function PopularProducts({ branchCode, products, scope }: Props) {
           <Link
             key={product.id}
             href={`/branch/${branchCode}/product/${product.id}`}
+            prefetch={false}
             onClick={() =>
               trackEvent("popular_product_click", {
                 branch_code: branchCode,

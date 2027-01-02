@@ -93,6 +93,7 @@ export function BranchChips() {
             <span key={branch.code} className="chip">
               <Link
                 href={`/branch/${branch.code}`}
+                prefetch={false}
                 onClick={() =>
                   trackEvent("favorite_branch_click", {
                     branch_code: branch.code,
@@ -119,6 +120,7 @@ export function BranchChips() {
             <span key={branch.code} className="chip">
               <Link
                 href={`/branch/${branch.code}`}
+                prefetch={false}
                 onClick={() =>
                   trackEvent("recent_branch_click", {
                     branch_code: branch.code,

@@ -599,6 +599,7 @@ export function ProductClient({ code, productId, branch, product }: Props) {
                   <li key={other.code}>
                     <Link
                       href={`/branch/${other.code}/product/${productId}`}
+                      prefetch={false}
                       onClick={() =>
                         trackEvent("other_branch_click", {
                           from_branch_code: code,
