@@ -105,12 +105,32 @@ const nextConfig = {
         hostname: "cdn.daisomall.co.kr",
       },
     ],
+    // 다이소 CDN 은 Cache-Control 을 주지 않아 기본 TTL 이 짧고, 만료될 때마다 같은
+    // 사진을 다시 변환한다(2026-12 기준 변환의 약 절반). 파일 이름에 해시가 있어
+    // 사진이 바뀌면 주소도 바뀌므로 31일 동안 다시 변환하지 않는다.
+    minimumCacheTTL: 2678400,
+    // 폭마다 따로 변환·과금된다. 화면의 썸네일(48~84px)은 96 과 256 이면 충분해
+    // 48·64 를 빼고 96 으로 합친다.
+    imageSizes: [96, 128, 256, 384],
   },
   async headers() {
     return [
       {
         source: "/:path*",
         headers: sharedHeaders(),
+      },
+      // public/ 파일의 기본값은 max-age=0 이라 방문할 때마다 재검증 요청이 온다.
+      // 304 도 CDN 요청 수로 센다(docs/vercel-cost.md). 아이콘은 내용이 바뀌면 최대
+      // 일주일 늦게 보인다.
+      {
+        source: "/:file(.*icon.*\\.png|logo\\.svg)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800" },
+        ],
+      },
+      {
+        source: "/manifest.json",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       // 여기에 HTML 페이지용 Vary 규칙을 두지 말 것. Next 14 는 앱 라우터 페이지를
       // 렌더할 때 Vary 를 RSC 값들로 다시 써서 headers() 규칙도, 미들웨어가 설정한

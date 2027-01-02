@@ -183,6 +183,7 @@ export function EmptyResultNearbyStores({
             <li key={target.code}>
               <Link
                 href={`/branch/${target.code}${query ? `?${query}` : ""}`}
+                prefetch={false}
                 onClick={() =>
                   reason === "no_stock_data"
                     ? trackEvent("franchise_nearby_click", {

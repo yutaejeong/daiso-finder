@@ -522,6 +522,7 @@ export function BranchClient({ code, initialBranch }: Props) {
                     링크를 제목에 두고 누르는 영역만 카드 크기로 편다. */}
                 <Link
                   href={`/branch/${code}/product/${product.id}`}
+                  prefetch={false}
                   onClick={() =>
                     trackEvent("product_detail_view", {
                       branch_code: code,
