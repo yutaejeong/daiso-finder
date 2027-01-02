@@ -278,7 +278,7 @@ export function CartImportClient() {
     >
       <div className="app-header">
         <SiteLogo />
-        <Link href="/cart" className="cart-link">
+        <Link href="/cart" prefetch={false} className="cart-link">
           <IconArrowLeft aria-hidden="true" width={16} height={16} />
           <span>장바구니</span>
         </Link>

@@ -36,7 +36,7 @@ export default function NotFound() {
               주소가 바뀌었거나 매장 정보가 더 이상 제공되지 않을 수 있어요.
             </p>
           </div>
-          <Link href="/" className="btn btn-red">
+          <Link href="/" prefetch={false} className="btn btn-red">
             <IconArrowLeft width={18} height={18} />
             매장 다시 찾기
           </Link>

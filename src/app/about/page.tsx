@@ -93,7 +93,7 @@ export default function AboutPage() {
         <h2 className={headingClass}>이렇게 사용하세요</h2>
         <ol className={clsx(listClass, css({ listStyle: "decimal outside" }))}>
           <li>
-            <Link href="/">홈</Link>의 검색창에 주소나 지점명을 입력하거나, 위치
+            <Link href="/" prefetch={false}>홈</Link>의 검색창에 주소나 지점명을 입력하거나, 위치
             버튼을 눌러 주변 매장을 찾습니다.
           </li>
           <li>매장을 선택해 매장 상세 페이지로 이동합니다.</li>
@@ -106,9 +106,9 @@ export default function AboutPage() {
             확인할 수 있습니다.
           </li>
           <li>
-            살 상품을 담아 두면 <Link href="/cart">장바구니</Link>에서 매장별로
+            살 상품을 담아 두면 <Link href="/cart" prefetch={false}>장바구니</Link>에서 매장별로
             모아, 층과 구역 순서대로 볼 수 있습니다. 다이소몰 장바구니에 담아 둔
-            상품도 <Link href="/cart/import">가져올 수 있습니다</Link>.
+            상품도 <Link href="/cart/import" prefetch={false}>가져올 수 있습니다</Link>.
           </li>
         </ol>
       </section>
@@ -127,7 +127,7 @@ export default function AboutPage() {
           </li>
           <li>
             홈 화면에 설치해 앱처럼 쓸 수 있는 PWA 지원(
-            <Link href="/install">설치 방법</Link>)
+            <Link href="/install" prefetch={false}>설치 방법</Link>)
           </li>
           <li>
             사람이 아닌 AI 에이전트도 쓸 수 있는 공개 REST API 와 MCP 서버
@@ -154,7 +154,7 @@ export default function AboutPage() {
         >
           {popularBranches.slice(0, 8).map((branch) => (
             <li key={branch.code}>
-              <Link href={`/branch/${branch.code}`} className={branchLinkClass}>
+              <Link href={`/branch/${branch.code}`} prefetch={false} className={branchLinkClass}>
                 <strong
                   className={css({
                     display: "block",
@@ -190,7 +190,7 @@ export default function AboutPage() {
           때마다 조회해 그대로 전달합니다. 따라서 재고 수량은 다이소몰이
           제공하는 시점의 값이며, 실제 매장 진열 상황과 다를 수 있습니다. 정확한
           재고는 방문 전 매장에 전화로 확인하시길 권합니다. 개인정보 취급은{" "}
-          <Link href="/privacy">개인정보 처리방침</Link>에서 확인할 수 있습니다.
+          <Link href="/privacy" prefetch={false}>개인정보 처리방침</Link>에서 확인할 수 있습니다.
         </p>
       </section>
 
@@ -205,7 +205,7 @@ export default function AboutPage() {
           </a>
           에 공개돼 있으며, 버그 제보와 기능 제안은 저장소 이슈 또는{" "}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> 로 받고
-          있습니다. 자세한 방법은 <Link href="/contact">문의</Link> 페이지에
+          있습니다. 자세한 방법은 <Link href="/contact" prefetch={false}>문의</Link> 페이지에
           있습니다.
         </p>
       </section>
@@ -227,7 +227,7 @@ export default function AboutPage() {
         <p className={paragraphClass}>
           {SITE_NAME}의 매장·재고 데이터는 API 키 없이 무료로 호출할 수 있는
           공개 REST API 로도 제공됩니다. 전체 스펙은{" "}
-          <Link href="/developers">개발자 포털</Link>과{" "}
+          <Link href="/developers" prefetch={false}>개발자 포털</Link>과{" "}
           <a href="/openapi.json">OpenAPI 문서</a>에 공개돼 있고,{" "}
           <a href="/api/sandbox">샌드박스</a>에서 고정된 예시 데이터로 먼저
           시험해 볼 수 있습니다. AI 에이전트는 <code>/api/mcp</code> MCP 서버에

@@ -15,7 +15,7 @@ export function AppHeader() {
     <div className="app-header">
       <SiteLogo />
       <Link
-        href="/cart"
+        href="/cart" prefetch={false}
         className="cart-link"
         aria-label={count > 0 ? `장바구니, 상품 ${count}개` : "장바구니"}
         onClick={() => trackEvent("cart_open", { source: "header", count })}

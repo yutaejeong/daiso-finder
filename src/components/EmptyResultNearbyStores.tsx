@@ -253,7 +253,7 @@ export function EmptyResultNearbyStores({
       ) : (
         <p key="none" className={css({ margin: 0, fontSize: "0.875rem" })}>
           <Link
-            href="/"
+            href="/" prefetch={false}
             className={css({
               color: "var(--brand)",
               textDecoration: "underline",

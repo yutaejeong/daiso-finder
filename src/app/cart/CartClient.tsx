@@ -331,10 +331,10 @@ function EmptyCart() {
         </p>
       </div>
       <div className={css({ display: "grid", gap: "8px" })}>
-        <Link href="/" className="btn btn-red">
+        <Link href="/" prefetch={false} className="btn btn-red">
           매장 찾기
         </Link>
-        <Link href={CART_IMPORT_PATH} className="btn">
+        <Link href={CART_IMPORT_PATH} prefetch={false} className="btn">
           <IconDownload aria-hidden="true" width={18} height={18} />
           다이소몰 장바구니 가져오기
         </Link>
@@ -361,7 +361,7 @@ export function CartClient() {
     >
       <div className="app-header">
         <SiteLogo />
-        <Link href="/" className="cart-link">
+        <Link href="/" prefetch={false} className="cart-link">
           <IconArrowLeft aria-hidden="true" width={16} height={16} />
           <span>매장 찾기</span>
         </Link>
@@ -378,7 +378,7 @@ export function CartClient() {
         <h1 className={css({ margin: 0, fontSize: "1.5rem" })}>장바구니</h1>
         {items.length > 0 && (
           <Link
-            href={CART_IMPORT_PATH}
+            href={CART_IMPORT_PATH} prefetch={false}
             className={css({
               display: "inline-flex",
               alignItems: "center",
